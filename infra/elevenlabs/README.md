@@ -40,6 +40,7 @@ Every change needs Saish's go-ahead first.
 | 20 Nov 2026 | `agtvrsn_8901m7w7maznf61sm0ecdaay1w4z` | British English line added to the prompt | `agtvrsn_9401m74nan48f7x8ztj2sb75c8ym` |
 | 23 Nov 2026 | `agtvrsn_8901m7w7maznf61sm0ecdaay1w4z` | First snapshot taken; no change to the agent | |
 | 23 Nov 2026 | `agtvrsn_1301m83sbp75ehjvknrvtj4bbj3f` | `described_frequency_and_volume` success criterion added; stray code fence around the prompt removed; three tests attached (all 9 runs passed on the branch). Merged from branch `phase-1-evaluation-and-tests` | `agtvrsn_8901m7w7maznf61sm0ecdaay1w4z` |
+| 27 Nov 2026 | `agtvrsn_9501m8edb00mfwkr4p4m3xky67wr` | Greet by first name: the first message (and its Arabic and Urdu presets) uses `{{contributor_first_name}}`; the prompt says to address the contributor by it, never by their full name; placeholder `contributor_first_name` = "there". Needs app commit `c3828db`, which was live before the merge. All 9 test runs passed. Merged from branch `greet-by-first-name`. The previous live version, `agtvrsn_0901m89efphwe7s9q4b7ja3360hw`, matched the snapshot but had no row here | `agtvrsn_0901m89efphwe7s9q4b7ja3360hw` |
 
 ## Attached tests
 

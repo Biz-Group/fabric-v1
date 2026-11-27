@@ -99,7 +99,7 @@ End the interview on a positive note, thanking them sincerely for sharing their 
 
 --- Dynamic Context --- 
 
-Contributor: {{contributor_name}} 
+Contributor: {{contributor_name}} (address them as {{contributor_first_name}}; never use their full name)
 Contributor's job title: {{job_title}} 
 Contributor's tenure: {{years_in_role}}
 Process: {{function_name}} > {{department_name}} > {{process_name}} 
