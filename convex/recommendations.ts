@@ -108,7 +108,9 @@ const DELETE_BATCH = 25;
  * switch finish as they began. Switching changes the version, which marks
  * every process's recommendations as having work for a manual rerun.
  */
-const LIVE_STAGE = "v10" as "v10" | "v11";
+// v11 since 2 December 2026: a blind prod comparison on 9 processes scored it
+// 8.0 against v10's 4.1 (docs/recommendations-evidence-review.md).
+const LIVE_STAGE = "v11" as "v10" | "v11";
 export const LIVE_RECOMMENDATIONS_PROMPT_VERSION =
   LIVE_STAGE === "v11" ? EVIDENCE_PROMPT_VERSION : RECOMMENDATIONS_PROMPT_VERSION;
 
@@ -265,7 +267,7 @@ export async function startRecommendationRunForOrg(
     /** See `recommendationRuns.includeExisting`. Defaults to shown. */
     includeExisting?: boolean;
     /** Ops only: run this stage instead of the live one. */
-    stage?: "v11";
+    stage?: "v10" | "v11";
   },
 ): Promise<{ runId: string; joined: boolean } | null> {
   const flow = await getFlow(ctx, args.clerkOrgId, args.processId);
@@ -289,7 +291,11 @@ export async function startRecommendationRunForOrg(
     trigger: args.trigger,
     attempts: 0,
     promptVersion:
-      args.stage === "v11" ? EVIDENCE_PROMPT_VERSION : LIVE_RECOMMENDATIONS_PROMPT_VERSION,
+      args.stage === "v11"
+        ? EVIDENCE_PROMPT_VERSION
+        : args.stage === "v10"
+          ? RECOMMENDATIONS_PROMPT_VERSION
+          : LIVE_RECOMMENDATIONS_PROMPT_VERSION,
     conversationCount: flow.conversationCount,
     ...(args.includeExisting === false ? { includeExisting: false } : {}),
     createdAt: now,
@@ -311,15 +317,15 @@ export async function startRecommendationRunForOrg(
  * Ops path for re-running one process without a signed-in user, e.g. after a
  * prompt change:
  *   npx convex run recommendations:rerunRecommendations '{"clerkOrgId":"org_…","processId":"…"}'
- * With `"stage":"v11"` it runs the evidence stage on that one process and
- * PUBLISHES the result to its tab, whatever the live stage is: a trial on one
- * process before switching every process over.
+ * With `"stage"` it runs that stage on that one process and PUBLISHES the
+ * result to its tab, whatever the live stage is: "v11" for a trial before
+ * switching over, "v10" to put one process back on the flow-only prompt.
  */
 export const rerunRecommendations = internalMutation({
   args: {
     clerkOrgId: v.string(),
     processId: v.id("processes"),
-    stage: v.optional(v.literal("v11")),
+    stage: v.optional(v.union(v.literal("v10"), v.literal("v11"))),
     /** False: the model does not see the stored recommendations. */
     includeExisting: v.optional(v.boolean()),
   },

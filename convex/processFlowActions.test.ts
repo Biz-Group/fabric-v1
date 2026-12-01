@@ -101,20 +101,25 @@ function detailFor(nodeId: string) {
   };
 }
 
+/** The live stage's answer (v11, the evidence stage). */
 const RECOMMENDATION = {
   title: "Route tickets with a triage workflow",
   problem: "Every ticket is read and routed by hand today.",
+  evidence: [{ contribution: 1, quote: "I read every ticket and route it by hand" }],
   cause: "There is no routing rule, so the lead reads each ticket.",
   causeBasis: "reported",
+  peopleChange: "The lead writes the routing rules down.",
+  systemChange: "A workflow routes tickets by those rules.",
+  aiChange: "none",
   intervention: "workflow",
   supportingInterventions: ["standardise"],
-  proposedChange: "Write the routing rules down, then route tickets automatically.",
-  whyNotSimpler: "The rules exist but applying them by hand is the bottleneck.",
   nodeIds: ["intake", "triage"],
-  pilot: { what: "Route one queue for two weeks", measure: "Tickets waiting for triage" },
+  firstStep: "Route one queue for two weeks",
+  successMeasure: "Tickets waiting for triage",
+  frequency: "daily",
   openQuestions: ["Which queues have written rules?"],
   risks: ["Misrouted urgent tickets"],
-  frequency: "daily",
+  previousRecommendationId: "",
 };
 
 type StubOptions = {
@@ -175,7 +180,10 @@ function stubClaude(options: StubOptions = {}) {
             ? toolUseResponse(toolName, {
                 details: GRAPH_PAYLOAD.nodes.map((n) => detailFor(n.id)),
               })
-            : toolUseResponse(toolName, { recommendations: [RECOMMENDATION] });
+            : toolUseResponse(toolName, {
+                recommendations: [RECOMMENDATION],
+                questionsForNextInterview: [],
+              });
 
       return new Response(JSON.stringify(payload), {
         status: 200,
@@ -237,6 +245,12 @@ async function seedOrg(
         ]),
       },
     },
+    // What the recommendation stage quotes from. The name is removed before
+    // the model sees it.
+    transcript: [
+      { role: "ai", content: "Thanks, Alice. How does triage work?", time_in_call_secs: 0 },
+      { role: "user", content: "I read every ticket and route it by hand.", time_in_call_secs: 4 },
+    ],
   });
   return processId;
 }

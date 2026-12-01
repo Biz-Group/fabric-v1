@@ -192,7 +192,13 @@ type Harness = ReturnType<typeof harness>;
  * flow; the gate itself is tested in "manual re-runs" below.
  */
 async function runRecommendations(t: Harness, processId: Id<"processes">) {
-  await t.mutation(internal.recommendations.rerunRecommendations, { clerkOrgId: ORG, processId });
+  // These tests drive the flow-only stage (v10) through its ops path, which
+  // stays available as a one-process rollback now that v11 is live.
+  await t.mutation(internal.recommendations.rerunRecommendations, {
+    clerkOrgId: ORG,
+    processId,
+    stage: "v10",
+  });
   const run = await t.run((ctx) =>
     ctx.db.query("recommendationRuns").order("desc").first(),
   );
@@ -519,7 +525,38 @@ describe("recommendation runs", () => {
     await t.run(async (ctx) => {
       const previous = await ctx.db.query("recommendationRuns").first();
       await ctx.db.patch(previous!._id, { promptVersion: "recommendations-v9-2026-10-26" });
+      // The backfill runs the live stage, v11, which reads the transcript.
+      const conversation = await ctx.db.query("conversations").first();
+      await ctx.db.patch(conversation!._id, {
+        transcript: [
+          { role: "user", content: "Every ticket is read and routed by hand, every single day.", time_in_call_secs: 0 },
+        ],
+      });
     });
+    nextAnswer = {
+      recommendations: [
+        {
+          title: ROUTE.title,
+          problem: ROUTE.problem,
+          evidence: [{ contribution: 1, quote: "Every ticket is read and routed by hand" }],
+          cause: ROUTE.cause,
+          causeBasis: "reported",
+          peopleChange: "Leads write the routing rules down.",
+          systemChange: "A workflow routes tickets by those rules.",
+          aiChange: "none",
+          intervention: "workflow",
+          supportingInterventions: ["standardise"],
+          nodeIds: ROUTE.nodeIds,
+          firstStep: "Write the rules for one queue.",
+          successMeasure: "Tickets waiting for triage.",
+          frequency: "daily",
+          openQuestions: [],
+          risks: [],
+          previousRecommendationId: "",
+        },
+      ],
+      questionsForNextInterview: [],
+    };
     const fetchMock = stubClaude();
 
     const { backfillId } = await t.mutation(
@@ -852,13 +889,17 @@ describe("the evidence stage (v11) on the live path", () => {
     expect((await readView(t, processId))?.recommendations[0].content?.evidence).toEqual([]);
   });
 
-  test("the live stage is still v10", async () => {
+  test("live runs use the evidence stage; v10 stays available for one process", async () => {
     const t = harness();
     const { processId } = await t.run((ctx) => seedOrg(ctx));
+    await t.mutation(internal.recommendations.rerunRecommendations, { clerkOrgId: ORG, processId });
+    const live = await t.run((ctx) => ctx.db.query("recommendationRuns").order("desc").first());
+    expect(live?.promptVersion).toBe(EVIDENCE_PROMPT_VERSION);
+
     nextAnswer = { recommendations: [ROUTE] };
     await runRecommendations(t, processId);
-    const run = await t.run((ctx) => ctx.db.query("recommendationRuns").order("desc").first());
-    expect(run?.promptVersion).toBe(RECOMMENDATIONS_PROMPT_VERSION);
+    const rollback = await t.run((ctx) => ctx.db.query("recommendationRuns").order("desc").first());
+    expect(rollback?.promptVersion).toBe(RECOMMENDATIONS_PROMPT_VERSION);
   });
 });
 
