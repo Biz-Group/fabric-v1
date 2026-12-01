@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useQuery } from "convex/react";
 import { api } from "../../../../../convex/_generated/api";
+import { RETIRED_MODEL_KEYS } from "../../../../../convex/lib/aiPricing";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { PageTitle } from "@/components/ui/page-title";
 import { useLastLoaded } from "@/hooks/use-last-loaded";
@@ -153,12 +154,14 @@ export default function UsageOverviewPage() {
 
       <UsageBreakdownTable
         title="By model"
-        description="Provider and model actually billed."
+        description="Provider and model actually billed. Models no longer in use are folded under Retired."
         labelHeader="Model"
+        retiredLabel="Retired models"
         totalCostMicroUsd={data.totals.costMicroUsd}
         rows={data.byModel.map((row) =>
           toBreakdownRow({ ...row, deployments: undefined }, row.model as string, {
             sublabel: row.provider as string,
+            retired: RETIRED_MODEL_KEYS.has(row.key),
           }),
         )}
       />

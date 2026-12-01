@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { usePaginatedQuery, useQuery } from "convex/react";
 import { ArrowLeft, Download } from "lucide-react";
 import { api } from "../../../../../../convex/_generated/api";
+import { RETIRED_MODEL_KEYS } from "../../../../../../convex/lib/aiPricing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
@@ -163,10 +164,12 @@ export default function TenantUsagePage() {
       <UsageBreakdownTable
         title="By model"
         labelHeader="Model"
+        retiredLabel="Retired models"
         totalCostMicroUsd={data.totals.costMicroUsd}
         rows={data.byModel.map((row) =>
           toBreakdownRow({ ...row, deployments: undefined }, row.model as string, {
             sublabel: row.provider as string,
+            retired: RETIRED_MODEL_KEYS.has(row.key),
           }),
         )}
       />

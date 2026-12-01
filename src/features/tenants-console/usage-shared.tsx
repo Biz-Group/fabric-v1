@@ -52,13 +52,14 @@ export type UsageTotals = FunctionReturnType<
 export function toBreakdownRow(
   row: UsageTotals & { key: string; deployments?: string[] },
   label: string,
-  extras: { sublabel?: string; href?: string } = {},
+  extras: { sublabel?: string; href?: string; retired?: boolean } = {},
 ): BreakdownRow {
   return {
     key: row.key,
     label,
     sublabel: extras.sublabel,
     href: extras.href,
+    retired: extras.retired,
     deployments: row.deployments,
     costMicroUsd: row.costMicroUsd,
     callCount: row.callCount,

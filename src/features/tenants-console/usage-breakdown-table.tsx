@@ -1,6 +1,8 @@
 "use client";
 
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { cardVariants } from "@/components/ui/card";
 import {
@@ -44,7 +46,43 @@ export type BreakdownRow = {
    * "prod + dev", so this is a list rather than a single value.
    */
   deployments?: string[];
+  /**
+   * No longer in use (e.g. a model replaced by a cutover). Retired rows fold
+   * into a collapsed group under the active ones, so the table leads with what
+   * runs today without dropping any spend from view.
+   */
+  retired?: boolean;
 };
+
+type RowFigures = Pick<
+  BreakdownRow,
+  | "costMicroUsd"
+  | "callCount"
+  | "failedCount"
+  | "unpricedCount"
+  | "synthesisTokens"
+  | "agentTokens"
+>;
+
+function sumRows(rows: readonly BreakdownRow[]): RowFigures {
+  const total: RowFigures = {
+    costMicroUsd: 0,
+    callCount: 0,
+    failedCount: 0,
+    unpricedCount: 0,
+    synthesisTokens: 0,
+    agentTokens: 0,
+  };
+  for (const row of rows) {
+    total.costMicroUsd += row.costMicroUsd;
+    total.callCount += row.callCount;
+    total.failedCount += row.failedCount;
+    total.unpricedCount += row.unpricedCount;
+    total.synthesisTokens += row.synthesisTokens;
+    total.agentTokens += row.agentTokens;
+  }
+  return total;
+}
 
 /** Renders as text, not colour alone — a badge with a word in it. */
 function DeploymentCell({ deployments }: { deployments: string[] }) {
@@ -63,6 +101,74 @@ function DeploymentCell({ deployments }: { deployments: string[] }) {
   );
 }
 
+/** Every column after the label, shared by data rows and the retired summary. */
+function FigureCells({
+  row,
+  max,
+  totalCostMicroUsd,
+  showDeployment,
+  deploymentCell,
+  muted = false,
+}: {
+  row: RowFigures;
+  max: number;
+  totalCostMicroUsd: number;
+  showDeployment: boolean;
+  deploymentCell: ReactNode;
+  muted?: boolean;
+}) {
+  const tone = muted ? "text-muted-foreground" : "";
+  return (
+    <>
+      <TableCell className={`text-right font-medium tabular-nums ${tone}`}>
+        {formatUsd(row.costMicroUsd)}
+      </TableCell>
+      <TableCell>
+        <div className="flex items-center gap-2">
+          {/* 4px rounded data-end, anchored to the baseline. */}
+          <div
+            className="h-2 rounded-[4px]"
+            style={{
+              width: `${Math.min(Math.max((row.costMicroUsd / max) * 100, 1.5), 100)}%`,
+              background: "var(--series-1)",
+              opacity: muted ? 0.5 : undefined,
+            }}
+          />
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
+            {formatShare(row.costMicroUsd, totalCostMicroUsd)}
+          </span>
+        </div>
+      </TableCell>
+      <TableCell className={`text-right tabular-nums ${tone}`}>
+        {formatCount(row.callCount)}
+        {/* Status never rides on colour alone — label + count. */}
+        {row.failedCount > 0 && (
+          <span className="ml-1 text-xs text-destructive">
+            ({row.failedCount} failed)
+          </span>
+        )}
+        {row.unpricedCount > 0 && (
+          <span
+            className="ml-1 text-xs text-muted-foreground"
+            title="Model has no rate in the price table, so its cost is missing rather than zero."
+          >
+            ({row.unpricedCount} unpriced)
+          </span>
+        )}
+      </TableCell>
+      <TableCell className={`text-right tabular-nums ${tone}`}>
+        {formatTokens(row.synthesisTokens)}
+      </TableCell>
+      <TableCell className={`text-right tabular-nums ${tone}`}>
+        {formatTokens(row.agentTokens)}
+      </TableCell>
+      {showDeployment && (
+        <TableCell className="text-right">{deploymentCell}</TableCell>
+      )}
+    </>
+  );
+}
+
 export function UsageBreakdownTable({
   title,
   description,
@@ -70,6 +176,7 @@ export function UsageBreakdownTable({
   totalCostMicroUsd,
   labelHeader,
   emptyMessage = "Nothing recorded in this range.",
+  retiredLabel = "Retired",
 }: {
   title: string;
   description?: string;
@@ -77,10 +184,58 @@ export function UsageBreakdownTable({
   totalCostMicroUsd: number;
   labelHeader: string;
   emptyMessage?: string;
+  /** Heading for the collapsed group of retired rows. */
+  retiredLabel?: string;
 }) {
+  const [showRetired, setShowRetired] = useState(false);
+  // One scale for every row, folded or not, so bars stay comparable.
   const max = Math.max(...rows.map((r) => r.costMicroUsd), 1);
   // Only shown where it carries information — the caller supplies deployments.
   const showDeployment = rows.some((row) => row.deployments !== undefined);
+
+  const activeRows = rows.filter((row) => !row.retired);
+  const retiredRows = rows.filter((row) => row.retired);
+  // A range from before a cutover can hold nothing but retired rows. Folding
+  // all of them would leave an empty table, so list them plainly instead.
+  const foldRetired = activeRows.length > 0 && retiredRows.length > 0;
+
+  const renderRow = (row: BreakdownRow) => (
+    <TableRow key={row.key}>
+      <TableCell className="max-w-[280px]">
+        <div className="flex items-center gap-1.5">
+          <div className="truncate font-medium">
+            {row.href ? (
+              <Link
+                href={row.href}
+                className="underline-offset-4 hover:underline"
+              >
+                {row.label}
+              </Link>
+            ) : (
+              row.label
+            )}
+          </div>
+          {row.retired && (
+            <Badge variant="outline" className="shrink-0">
+              retired
+            </Badge>
+          )}
+        </div>
+        {row.sublabel && (
+          <div className="truncate text-xs text-muted-foreground">
+            {row.sublabel}
+          </div>
+        )}
+      </TableCell>
+      <FigureCells
+        row={row}
+        max={max}
+        totalCostMicroUsd={totalCostMicroUsd}
+        showDeployment={showDeployment}
+        deploymentCell={<DeploymentCell deployments={row.deployments ?? []} />}
+      />
+    </TableRow>
+  );
 
   return (
     <section className="space-y-3">
@@ -132,75 +287,36 @@ export function UsageBreakdownTable({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {rows.map((row) => (
-                <TableRow key={row.key}>
+              {(foldRetired ? activeRows : rows).map(renderRow)}
+              {foldRetired && (
+                <TableRow className="bg-muted/30 hover:bg-muted/50">
                   <TableCell className="max-w-[280px]">
-                    <div className="truncate font-medium">
-                      {row.href ? (
-                        <Link
-                          href={row.href}
-                          className="underline-offset-4 hover:underline"
-                        >
-                          {row.label}
-                        </Link>
-                      ) : (
-                        row.label
-                      )}
-                    </div>
-                    {row.sublabel && (
-                      <div className="truncate text-xs text-muted-foreground">
-                        {row.sublabel}
-                      </div>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right font-medium tabular-nums">
-                    {formatUsd(row.costMicroUsd)}
-                  </TableCell>
-                  <TableCell>
-                    <div className="flex items-center gap-2">
-                      {/* 4px rounded data-end, anchored to the baseline. */}
-                      <div
-                        className="h-2 rounded-[4px]"
-                        style={{
-                          width: `${Math.max((row.costMicroUsd / max) * 100, 1.5)}%`,
-                          background: "var(--series-1)",
-                        }}
+                    <button
+                      type="button"
+                      onClick={() => setShowRetired((open) => !open)}
+                      aria-expanded={showRetired}
+                      className="flex items-center gap-1.5 text-left font-medium text-muted-foreground hover:text-foreground"
+                    >
+                      <ChevronRight
+                        aria-hidden
+                        className={`size-4 shrink-0 transition-transform ${showRetired ? "rotate-90" : ""}`}
                       />
-                      <span className="shrink-0 text-xs text-muted-foreground tabular-nums">
-                        {formatShare(row.costMicroUsd, totalCostMicroUsd)}
-                      </span>
-                    </div>
+                      {retiredLabel} ({retiredRows.length})
+                    </button>
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatCount(row.callCount)}
-                    {/* Status never rides on colour alone — label + count. */}
-                    {row.failedCount > 0 && (
-                      <span className="ml-1 text-xs text-destructive">
-                        ({row.failedCount} failed)
-                      </span>
-                    )}
-                    {row.unpricedCount > 0 && (
-                      <span
-                        className="ml-1 text-xs text-muted-foreground"
-                        title="Model has no rate in the price table, so its cost is missing rather than zero."
-                      >
-                        ({row.unpricedCount} unpriced)
-                      </span>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatTokens(row.synthesisTokens)}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formatTokens(row.agentTokens)}
-                  </TableCell>
-                  {showDeployment && (
-                    <TableCell className="text-right">
-                      <DeploymentCell deployments={row.deployments ?? []} />
-                    </TableCell>
-                  )}
+                  {/* Totals for the folded rows, so the visible rows plus this
+                      one still add up to the section total. */}
+                  <FigureCells
+                    row={sumRows(retiredRows)}
+                    max={max}
+                    totalCostMicroUsd={totalCostMicroUsd}
+                    showDeployment={showDeployment}
+                    deploymentCell={null}
+                    muted
+                  />
                 </TableRow>
-              ))}
+              )}
+              {foldRetired && showRetired && retiredRows.map(renderRow)}
             </TableBody>
           </Table>
         </div>

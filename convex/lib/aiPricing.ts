@@ -162,6 +162,28 @@ export const TOKEN_RATES: Readonly<Record<string, TokenRate>> = {
 
 };
 
+/**
+ * Models Fabric no longer calls, keyed `${provider}:${model}` like the rate
+ * tables. The tenants console folds them into a collapsed "retired" group so
+ * the model breakdown leads with what runs today. Their rates stay above so old
+ * rows still resolve.
+ *
+ * Add a key here when a cutover finishes. Anything not listed counts as
+ * active, so a new model (or a new unpriced one) is never hidden by default.
+ */
+export const RETIRED_MODEL_KEYS: ReadonlySet<string> = new Set([
+  // Synthesis, replaced by Haiku 5.5 on 2026-10-26.
+  "foundry-claude:foundry:claude-haiku-4-5@2",
+  // Description safety, replaced by GPT-6 Luna on 2026-11-09; deployment deleted.
+  "foundry-openai:foundry:gpt-5-nano@2025-08-07",
+  // Batch transcription, replaced by scribe_v3.
+  "elevenlabs:scribe_v2",
+  // Interview agent LLMs before claude-haiku-5-5.
+  "elevenlabs:claude-haiku-4-5",
+  "elevenlabs:claude-haiku-4-5+gemini-2.5-flash",
+  "elevenlabs:gemini-3.5-flash-lite",
+]);
+
 const MICRO_USD_PER_USD = 1_000_000;
 
 const usdPerMinute = (usd: number): number => (usd * MICRO_USD_PER_USD) / 60;
