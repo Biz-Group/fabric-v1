@@ -319,6 +319,8 @@ export const rerunRecommendations = internalMutation({
     clerkOrgId: v.string(),
     processId: v.id("processes"),
     stage: v.optional(v.literal("v11")),
+    /** False: the model does not see the stored recommendations. */
+    includeExisting: v.optional(v.boolean()),
   },
   handler: async (ctx, args) => {
     return await startRecommendationRunForOrg(ctx, { ...args, trigger: "retry" });
