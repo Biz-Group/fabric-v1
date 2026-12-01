@@ -15,6 +15,7 @@ import {
   ThumbsUp,
 } from "lucide-react";
 import { api } from "../../../convex/_generated/api";
+import type { Id } from "../../../convex/_generated/dataModel";
 import { toAutomationOpportunity } from "../../../convex/lib/recommendationStage";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,8 @@ import {
   DISMISS_REASON_LABEL,
   DISMISS_REASONS,
   EFFORT_TONE,
+  CHANGE_PART_LABEL,
+  changeParts,
   INTERVENTION_LABEL,
   interviewsLabel,
   isTechnical,
@@ -108,6 +111,8 @@ type DetailProps = {
   headingRef: Ref<HTMLHeadingElement>;
   onBack: () => void;
   onShowStep?: (nodeId: string) => void;
+  /** Opens a contribution, for the quotes under "What contributors said". */
+  onOpenConversation?: (conversationId: Id<"conversations">) => void;
   /** The change a follow-on builds on, and the follow-ons built on this one. */
   related?: {
     buildsOn: ClientRecommendation | null;
@@ -155,6 +160,7 @@ function CurrentRecommendation({
   coverage,
   headingRef,
   onShowStep,
+  onOpenConversation,
   related,
   onSelectRecommendation,
 }: DetailProps & {
@@ -166,7 +172,8 @@ function CurrentRecommendation({
     [flow.nodes],
   );
   const steps = recommendation.nodeIds.filter((id) => stepLabels.has(id));
-  const technical = isTechnical(content.intervention);
+  const technical = isTechnical(content);
+  const parts = changeParts(content);
   const superseded = recommendation.lifecycle !== "active";
   // Read once per opened recommendation; the review date only needs the day.
   const [today] = useState(() => Date.now());
@@ -225,12 +232,24 @@ function CurrentRecommendation({
           {recommendation.title}
         </h2>
         <div className="mt-2 flex flex-wrap items-center gap-1.5">
-          <Badge variant="outline" className="text-2xs">
-            {INTERVENTION_LABEL[content.intervention]}
-          </Badge>
-          <Badge tone={technical ? "info" : "success"} className="text-2xs">
-            {technical ? "Technical" : "Non-technical"}
-          </Badge>
+          {parts.length > 0 ? (
+            parts.map((part) => (
+              <Badge key={part} variant="outline" className="text-2xs">
+                {CHANGE_PART_LABEL[part]}
+              </Badge>
+            ))
+          ) : (
+            <Badge variant="outline" className="text-2xs">
+              {INTERVENTION_LABEL[content.intervention]}
+            </Badge>
+          )}
+          {/* The parts already say what it changes; "Non-technical" beside
+              "Systems" would contradict them. */}
+          {parts.length === 0 ? (
+            <Badge tone={technical ? "info" : "success"} className="text-2xs">
+              {technical ? "Technical" : "Non-technical"}
+            </Badge>
+          ) : null}
           {recommendation.decisionStatus !== "new" ? (
             <Badge tone={DECISION_TONE[recommendation.decisionStatus]} className="text-2xs">
               {DECISION_LABEL[recommendation.decisionStatus]}
@@ -309,6 +328,30 @@ function CurrentRecommendation({
           ) : null}
         </Section>
 
+        {content.evidence && content.evidence.length > 0 ? (
+          <Section title="What contributors said">
+            <ul className="space-y-2">
+              {content.evidence.map((quote) => (
+                <li key={`${quote.conversationId}:${quote.quote}`}>
+                  <blockquote className="border-l-2 pl-3 text-sm leading-6 text-muted-foreground">
+                    “{quote.quote}”
+                  </blockquote>
+                  {onOpenConversation ? (
+                    <Button
+                      size="sm"
+                      variant="link"
+                      className="h-auto px-3 py-0 text-xs"
+                      onClick={() => onOpenConversation(quote.conversationId)}
+                    >
+                      Open the contribution
+                    </Button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          </Section>
+        ) : null}
+
         <Section title="Why it happens">
           <Prose>{content.cause || "Not known yet."}</Prose>
           <p className="mt-1 text-xs text-muted-foreground">
@@ -317,8 +360,21 @@ function CurrentRecommendation({
         </Section>
 
         <Section title="What to change">
-          <Prose>{content.proposedChange}</Prose>
-          {content.supportingInterventions.length > 0 ? (
+          {parts.length > 0 && content.changes ? (
+            <dl className="space-y-3">
+              {parts.map((part) => (
+                <div key={part}>
+                  <dt className="text-xs font-medium">{CHANGE_PART_LABEL[part]}</dt>
+                  <dd className="mt-0.5 break-words text-sm leading-6 text-muted-foreground">
+                    {content.changes![part]}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : (
+            <Prose>{content.proposedChange}</Prose>
+          )}
+          {content.supportingInterventions.length > 0 && parts.length === 0 ? (
             <p className="mt-2 text-xs text-muted-foreground">
               Alongside:{" "}
               {content.supportingInterventions

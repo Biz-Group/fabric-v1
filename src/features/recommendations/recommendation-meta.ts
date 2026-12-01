@@ -1,5 +1,6 @@
 import type { ClientRecommendation } from "../../../convex/recommendations";
 import type { StatusTone } from "@/features/status/status-meta";
+import { technicalKindOf } from "../../../convex/lib/recommendationStage";
 
 export type { ClientRecommendation };
 export type RecommendationContent = NonNullable<ClientRecommendation["content"]>;
@@ -20,15 +21,42 @@ export const INTERVENTION_LABEL: Record<Intervention, string> = {
   agent: "Agent",
 };
 
-const TECHNICAL: ReadonlySet<Intervention> = new Set([
-  "workflow",
-  "integration",
-  "ai_assist",
-  "agent",
-]);
+/**
+ * Whether a recommendation changes systems or adds AI. A recommendation from
+ * the evidence stage combines people, systems and AI parts under one main kind
+ * that is often "Standardise"; it is technical when a technical kind is part
+ * of it. See `technicalKindOf`.
+ */
+export function isTechnical(
+  content: Pick<RecommendationContent, "intervention" | "supportingInterventions" | "changes">,
+): boolean {
+  return technicalKindOf(content) !== null;
+}
 
-export function isTechnical(intervention: Intervention): boolean {
-  return TECHNICAL.has(intervention);
+export type ChangePart = keyof NonNullable<RecommendationContent["changes"]>;
+
+export const CHANGE_PART_LABEL: Record<ChangePart, string> = {
+  people: "People",
+  system: "Systems",
+  ai: "AI",
+};
+
+/**
+ * A one-line kind for plain-text surfaces: the parts it changes ("People ·
+ * Systems · AI") when it has them, otherwise its kind of change.
+ */
+export function kindLabel(content: RecommendationContent): string {
+  const parts = changeParts(content);
+  return parts.length > 0
+    ? parts.map((part) => CHANGE_PART_LABEL[part]).join(" · ")
+    : INTERVENTION_LABEL[content.intervention];
+}
+
+/** People first: the parts a recommendation changes, in reading order. */
+export function changeParts(content: RecommendationContent): ChangePart[] {
+  const changes = content.changes;
+  if (!changes) return [];
+  return (["people", "system", "ai"] as const).filter((part) => changes[part].trim() !== "");
 }
 
 export const DECISION_LABEL: Record<DecisionStatus, string> = {

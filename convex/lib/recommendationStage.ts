@@ -103,6 +103,26 @@ export function isTechnicalIntervention(intervention: Intervention): boolean {
   return TECHNICAL_INTERVENTIONS.has(intervention);
 }
 
+/**
+ * The technical kind of change a recommendation carries, or null.
+ *
+ * A v10 recommendation is one kind of change, so its own kind decides. A v11
+ * (evidence stage) recommendation combines a people, a systems and an AI part
+ * under one main kind, which is often "standardise" even when a workflow or an
+ * AI assistant is part of the change; its technical kind is then the first
+ * technical one among its supporting kinds. v10 rows keep their meaning: their
+ * supporting kinds are only groundwork, and they have no `changes`.
+ */
+export function technicalKindOf(content: {
+  intervention: Intervention;
+  supportingInterventions?: readonly Intervention[];
+  changes?: unknown;
+}): Intervention | null {
+  if (isTechnicalIntervention(content.intervention)) return content.intervention;
+  if (!content.changes) return null;
+  return (content.supportingInterventions ?? []).find(isTechnicalIntervention) ?? null;
+}
+
 export const FREQUENCIES = [
   "daily",
   "weekly",
@@ -802,6 +822,8 @@ export function toAutomationOpportunity(rec: {
   nodeIds: string[];
   content: {
     intervention: Intervention;
+    supportingInterventions?: readonly Intervention[];
+    changes?: unknown;
     proposedChange: string;
     openQuestions: string[];
   };
@@ -814,8 +836,8 @@ export function toAutomationOpportunity(rec: {
   prerequisites: string[];
   confidence: "high" | "medium" | "low";
 } | null {
-  const intervention = rec.content.intervention;
-  if (!isTechnicalIntervention(intervention)) return null;
+  const intervention = technicalKindOf(rec.content);
+  if (intervention === null) return null;
   const contributors = rec.scores.evidence.contributors;
   return {
     title: rec.title,
@@ -882,10 +904,17 @@ export function makeNameScrubber(
   return { scrub, replacements: () => replacements, isEmpty: patterns.length === 0 };
 }
 
-export function scrubContributorNames(
-  recommendations: GeneratedRecommendation[],
+function hasChanges(
+  rec: object,
+): rec is { changes: { people: string; system: string; ai: string } } {
+  const changes = (rec as { changes?: unknown }).changes;
+  return typeof changes === "object" && changes !== null;
+}
+
+export function scrubContributorNames<T extends GeneratedRecommendation>(
+  recommendations: T[],
   contributorNames: readonly string[],
-): { recommendations: GeneratedRecommendation[]; replacements: number } {
+): { recommendations: T[]; replacements: number } {
   const scrubber = makeNameScrubber(contributorNames, "a contributor");
   const scrub = scrubber.scrub;
   const scrubList = (values: string[]) => values.map(scrub);
@@ -903,6 +932,17 @@ export function scrubContributorNames(
       pilot: { what: scrub(rec.pilot.what), measure: scrub(rec.pilot.measure) },
       openQuestions: scrubList(rec.openQuestions),
       risks: scrubList(rec.risks),
+      // The evidence stage's three parts. Its quotes are the contributor's
+      // own words, with names already replaced before the model saw them.
+      ...(hasChanges(rec)
+        ? {
+            changes: {
+              people: scrub(rec.changes.people),
+              system: scrub(rec.changes.system),
+              ai: scrub(rec.changes.ai),
+            },
+          }
+        : {}),
     })),
     // Read after the map above has run: properties evaluate in order.
     replacements: scrubber.replacements(),

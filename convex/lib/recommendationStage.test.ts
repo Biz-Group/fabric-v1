@@ -15,6 +15,7 @@ import {
   recommendationsPromptVersion,
   RECOMMENDATIONS_TIMEOUT_MS,
   scrubContributorNames,
+  technicalKindOf,
   toAutomationOpportunity,
 } from "./recommendationStage";
 
@@ -488,6 +489,75 @@ describe("automation-opportunity shape", () => {
         content: { ...base.content, intervention: "simplify" },
       }),
     ).toBeNull();
+  });
+
+  test("takes an evidence-stage change's technical kind from its parts", () => {
+    const changes = { people: "Agree the checklist.", system: "", ai: "AI drafts the note." };
+    expect(
+      toAutomationOpportunity({
+        ...base,
+        content: {
+          ...base.content,
+          intervention: "standardise",
+          supportingInterventions: ["training", "ai_assist"],
+          changes,
+        },
+      }),
+    ).toMatchObject({ kind: "agent" });
+    // A v10 row's supporting kinds are groundwork, so they do not count.
+    expect(
+      toAutomationOpportunity({
+        ...base,
+        content: {
+          ...base.content,
+          intervention: "standardise",
+          supportingInterventions: ["workflow"],
+        },
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("technicalKindOf", () => {
+  test("is the kind itself when that is technical", () => {
+    expect(technicalKindOf({ intervention: "integration", supportingInterventions: [] })).toBe(
+      "integration",
+    );
+  });
+
+  test("looks into the parts only for an evidence-stage change", () => {
+    const changes = { people: "x", system: "y", ai: "" };
+    expect(
+      technicalKindOf({
+        intervention: "standardise",
+        supportingInterventions: ["role_or_policy", "workflow", "agent"],
+        changes,
+      }),
+    ).toBe("workflow");
+    expect(
+      technicalKindOf({ intervention: "standardise", supportingInterventions: ["training"], changes }),
+    ).toBeNull();
+    expect(
+      technicalKindOf({ intervention: "standardise", supportingInterventions: ["workflow"] }),
+    ).toBeNull();
+  });
+});
+
+describe("scrubContributorNames on the evidence stage's parts", () => {
+  test("scrubs the three parts and keeps the quotes", () => {
+    const rec = {
+      ...normalizeRecommendations({ recommendations: [wellFormed] }, KNOWN)[0],
+      changes: { people: "Alice Smith writes it down.", system: "", ai: "Alice checks drafts." },
+      evidence: [{ conversationId: "c1", quote: "[name] keeps it in memory" }],
+    };
+    const { recommendations, replacements } = scrubContributorNames([rec], ["Alice Smith"]);
+    expect(recommendations[0].changes).toEqual({
+      people: "a contributor writes it down.",
+      system: "",
+      ai: "a contributor checks drafts.",
+    });
+    expect(recommendations[0].evidence).toEqual(rec.evidence);
+    expect(replacements).toBe(2);
   });
 });
 

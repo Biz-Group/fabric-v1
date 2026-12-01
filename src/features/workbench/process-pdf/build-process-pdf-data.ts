@@ -20,9 +20,9 @@ import { cleanEstimatedDuration } from "../../../../convex/lib/flowDuration";
 import { flowStage, isFlowRenderable, type FlowStage } from "@/lib/flow-status";
 import {
   DECISION_LABEL,
-  INTERVENTION_LABEL,
   interviewsLabel,
   isTechnical,
+  kindLabel,
   type ClientRecommendation,
 } from "@/features/recommendations/recommendation-meta";
 import { groupRecommendations } from "@/features/recommendations/recommendation-tree";
@@ -358,8 +358,8 @@ function toPdfRecommendation(
   if (!rec.content || !rec.scores) return null;
   return {
     title: rec.title,
-    kind: INTERVENTION_LABEL[rec.content.intervention],
-    technical: isTechnical(rec.content.intervention),
+    kind: kindLabel(rec.content),
+    technical: isTechnical(rec.content),
     problem: rec.content.problem,
     change: rec.content.proposedChange,
     value: rec.scores.value.level,

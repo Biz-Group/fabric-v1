@@ -42,10 +42,18 @@ import {
 export const EVIDENCE_PROMPT_VARIANT = "v11" as const;
 export const EVIDENCE_PROMPT_VERSION = "recommendations-v11-evidence-2026-11-30";
 
-/** Same budget as v10: see RECOMMENDATIONS_MAX_TOKENS. Quotes add ~1k tokens. */
-export const EVIDENCE_MAX_TOKENS = 12_000;
-export const EVIDENCE_TIMEOUT_MS = 140_000;
-export const EVIDENCE_MAX_RETRIES = 1;
+/**
+ * v10's 12,000 tokens was not enough: on the 1 December prod preview, a v11
+ * call on a three-interview process hit it, because thinking counts toward the
+ * cap and v11's answer is longer (quotes, three parts, questions). 20,000 fits
+ * a 280 s call (`isWithinTimeBudget`). To keep two asks inside the 10-minute
+ * action limit (2 x 280 s = 560 s) the call has no transport retry of its own;
+ * a 429 is still rescheduled by the caller, and a failed run is retried by
+ * hand as today.
+ */
+export const EVIDENCE_MAX_TOKENS = 20_000;
+export const EVIDENCE_TIMEOUT_MS = 280_000;
+export const EVIDENCE_MAX_RETRIES = 0;
 export const EVIDENCE_REASONING = "medium" as const;
 
 /**
@@ -224,11 +232,29 @@ export function quoteSourceFor(contributions: readonly EvidenceContribution[]): 
  * interviewer's summary of an answer is not evidence. A verified quote under
  * four words is "weak" — it does not ground a recommendation on its own.
  */
-export function checkQuote(quote: string, source: QuoteSource): QuoteVerdict {
-  const pieces = normaliseForQuote(quote)
+function quotePieces(quote: string): string[] {
+  return normaliseForQuote(quote)
     .split(/\s*\.\.\.\s*/)
     .map((piece) => piece.replace(/^["'\s]+|["'\s]+$/g, ""))
     .filter((piece) => piece.length >= MIN_QUOTE_PIECE_CHARS);
+}
+
+/**
+ * The contribution whose contributor lines hold the whole quote, or null. The
+ * model's own contribution number is not trusted: this is what a stored quote
+ * links to.
+ */
+export function quotePosition(quote: string, source: QuoteSource): number | null {
+  const pieces = quotePieces(quote);
+  if (pieces.length === 0) return null;
+  for (const [position, text] of source.contributorText) {
+    if (pieces.every((piece) => text.includes(piece))) return position;
+  }
+  return null;
+}
+
+export function checkQuote(quote: string, source: QuoteSource): QuoteVerdict {
+  const pieces = quotePieces(quote);
   if (pieces.length === 0) return "not_found";
   const texts = [...source.contributorText.values()];
   const fromContributor = pieces.every((piece) => texts.some((text) => text.includes(piece)));
@@ -411,9 +437,12 @@ export function buildEvidenceAIRequest(userContent: string) {
 // ---------------------------------------------------------------------------
 
 export type EvidenceQuote = {
+  /** The contribution the model cited. Not trusted; see `position`. */
   contribution: number;
   quote: string;
   verdict: QuoteVerdict;
+  /** Where the words were actually found, for "verified" and "weak" quotes. */
+  position: number | null;
 };
 
 export type EvidenceRecommendation = GeneratedRecommendation & {
@@ -552,6 +581,7 @@ export function normalizeEvidenceRecommendations(
           contribution: Number.isFinite(contribution) ? contribution : 0,
           quote,
           verdict: checkQuote(quote, source),
+          position: quotePosition(quote, source),
         };
       });
     for (const quote of evidence) {

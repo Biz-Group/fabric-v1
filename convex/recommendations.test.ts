@@ -6,6 +6,8 @@ import { api, internal } from "./_generated/api";
 import type { Id } from "./_generated/dataModel";
 import type { MutationCtx } from "./_generated/server";
 import schema from "./schema";
+import { EVIDENCE_PROMPT_VERSION } from "./lib/recommendationEvidenceStage";
+import { RECOMMENDATIONS_PROMPT_VERSION } from "./lib/recommendationStage";
 
 const modules = import.meta.glob("./**/*.ts");
 
@@ -685,6 +687,178 @@ describe("recommendation runs", () => {
         variants: ["v9", "v99"],
       }),
     ).rejects.toThrow(/Variants must be/);
+  });
+});
+
+describe("the evidence stage (v11) on the live path", () => {
+  beforeEach(() => {
+    process.env.AI_PROVIDER = "foundry";
+    process.env.FOUNDRY_ENDPOINT = "https://fabric-test.services.ai.azure.com";
+    process.env.FOUNDRY_API_KEY = "foundry-test-key";
+    process.env.FOUNDRY_CLAUDE_DEPLOYMENT = "fabric-claude-haiku-5-5";
+    queuedAnswers = [];
+    stubClaude();
+    vi.useFakeTimers({ toFake: ["setTimeout"] });
+    vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    vi.spyOn(console, "error").mockImplementation(() => undefined);
+    vi.spyOn(console, "info").mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    for (const name of AI_ENV) delete process.env[name];
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+    vi.useRealTimers();
+  });
+
+  const GROUNDED = {
+    title: "Write the triage rules down",
+    problem: "Every ticket is routed from memory.",
+    evidence: [
+      { contribution: 1, quote: "I route every ticket from memory, nothing is written down" },
+      // The interviewer's words, and a short affirmation: neither is kept.
+      { contribution: 1, quote: "So you route them all by hand" },
+      { contribution: 1, quote: "Yes, exactly." },
+    ],
+    cause: "No rules are written down.",
+    causeBasis: "reported",
+    peopleChange: "The team lead writes the routing rules on one page.",
+    systemChange: "A Jira automation routes tickets by those rules.",
+    aiChange: "none",
+    intervention: "standardise",
+    supportingInterventions: ["workflow"],
+    nodeIds: ["triage"],
+    firstStep: "The team lead lists the rules for one queue.",
+    successMeasure: "Tickets waiting for triage.",
+    frequency: "daily",
+    openQuestions: [],
+    risks: [],
+    previousRecommendationId: "",
+  };
+
+  async function seedTranscript(t: Harness) {
+    const { processId, processFlowId } = await t.run((ctx) => seedOrg(ctx));
+    const conversationId = await t.run(async (ctx) => {
+      const conversation = await ctx.db
+        .query("conversations")
+        .filter((q) => q.eq(q.field("processId"), processId))
+        .first();
+      await ctx.db.patch(conversation!._id, {
+        transcript: [
+          { role: "ai", content: "So you route them all by hand, Alice?", time_in_call_secs: 0 },
+          { role: "user", content: "Yes, exactly.", time_in_call_secs: 5 },
+          {
+            role: "user",
+            content: "I route every ticket from memory, nothing is written down.",
+            time_in_call_secs: 9,
+          },
+        ],
+      });
+      return conversation!._id;
+    });
+    return { processId, processFlowId, conversationId };
+  }
+
+  /** The ops path's one-process trial of the evidence stage. */
+  async function runEvidenceStage(t: Harness, processId: Id<"processes">) {
+    await t.mutation(internal.recommendations.rerunRecommendations, {
+      clerkOrgId: ORG,
+      processId,
+      stage: "v11",
+    });
+    const run = await t.run(async (ctx) => {
+      const row = await ctx.db.query("recommendationRuns").order("desc").first();
+      expect(row?.promptVersion).toBe(EVIDENCE_PROMPT_VERSION);
+      return row!;
+    });
+    await t.action(internal.recommendations.generateRecommendationsInternal, {
+      clerkOrgId: ORG,
+      runId: run.runId,
+    });
+    return run.runId;
+  }
+
+  test("publishes grounded recommendations with their parts, quotes and questions", async () => {
+    const t = harness();
+    const { processId, processFlowId, conversationId } = await seedTranscript(t);
+    nextAnswer = {
+      recommendations: [
+        GROUNDED,
+        // Nothing a contributor said backs it.
+        { ...GROUNDED, title: "Buy a ticketing tool", evidence: [{ contribution: 1, quote: "We need a new tool for this" }] },
+        // Grounded, but no step fits.
+        { ...GROUNDED, title: "Hire a coordinator", nodeIds: ["nowhere"] },
+      ],
+      questionsForNextInterview: ["How many tickets arrive each day?"],
+    };
+
+    const runId = await runEvidenceStage(t, processId);
+    const view = await readView(t, processId);
+
+    expect(view?.recommendations.map((rec) => rec.title)).toEqual(["Write the triage rules down"]);
+    const content = view!.recommendations[0].content!;
+    expect(content.changes).toEqual({
+      people: "The team lead writes the routing rules on one page.",
+      system: "A Jira automation routes tickets by those rules.",
+      ai: "",
+    });
+    expect(content.proposedChange).toBe(
+      "People: The team lead writes the routing rules on one page.\nSystems: A Jira automation routes tickets by those rules.",
+    );
+    expect(content.evidence).toEqual([
+      { conversationId, quote: "I route every ticket from memory, nothing is written down" },
+    ]);
+    expect(content.pilot.what).toBe("The team lead lists the rules for one queue.");
+
+    const { run, flow } = await t.run(async (ctx) => ({
+      run: await ctx.db
+        .query("recommendationRuns")
+        .withIndex("by_clerkOrgId_and_runId", (q) => q.eq("clerkOrgId", ORG).eq("runId", runId))
+        .unique(),
+      flow: await ctx.db.get(processFlowId),
+    }));
+    expect(run?.status).toBe("ready");
+    expect(run?.interviewQuestions).toEqual(["How many tickets arrive each day?"]);
+    // The workflow inside a "standardise" still reaches the automation surfaces.
+    expect(flow?.insights.automationOpportunityDetails).toEqual([
+      expect.objectContaining({ title: "Write the triage rules down", kind: "workflow" }),
+    ]);
+  });
+
+  test("drops a quote once its contribution is deleted or moved", async () => {
+    const t = harness();
+    const { processId, conversationId } = await seedTranscript(t);
+    nextAnswer = { recommendations: [GROUNDED], questionsForNextInterview: [] };
+    await runEvidenceStage(t, processId);
+    expect((await readView(t, processId))?.recommendations[0].content?.evidence).toHaveLength(1);
+
+    // Moved to another process.
+    const elsewhere = await t.run(async (ctx) => {
+      const process = await ctx.db.get(processId);
+      return await ctx.db.insert("processes", {
+        departmentId: process!.departmentId,
+        name: "Elsewhere",
+        sortOrder: 1,
+        clerkOrgId: ORG,
+      });
+    });
+    await t.run((ctx) => ctx.db.patch(conversationId, { processId: elsewhere }));
+    expect((await readView(t, processId))?.recommendations[0].content?.evidence).toEqual([]);
+
+    // Deleted.
+    await t.run((ctx) => ctx.db.patch(conversationId, { processId }));
+    expect((await readView(t, processId))?.recommendations[0].content?.evidence).toHaveLength(1);
+    await t.run((ctx) => ctx.db.delete(conversationId));
+    expect((await readView(t, processId))?.recommendations[0].content?.evidence).toEqual([]);
+  });
+
+  test("the live stage is still v10", async () => {
+    const t = harness();
+    const { processId } = await t.run((ctx) => seedOrg(ctx));
+    nextAnswer = { recommendations: [ROUTE] };
+    await runRecommendations(t, processId);
+    const run = await t.run((ctx) => ctx.db.query("recommendationRuns").order("desc").first());
+    expect(run?.promptVersion).toBe(RECOMMENDATIONS_PROMPT_VERSION);
   });
 });
 

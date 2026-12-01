@@ -1,6 +1,7 @@
 import { describe, expect, test } from "vitest";
 import type { Id } from "../../../convex/_generated/dataModel";
 import { composeChangePlan, type ChangePlanInput } from "./change-plan";
+import { changeParts, isTechnical, kindLabel } from "./recommendation-meta";
 
 function recommendation(
   overrides: Partial<ChangePlanInput["recommendation"]["content"]> = {},
@@ -83,5 +84,39 @@ describe("change plan", () => {
     expect(body).toContain("did not name the roles");
     expect(body).toContain("agree one observable measure");
     expect(body).not.toContain("## Risks to watch");
+  });
+
+  test("lists an evidence-stage change's parts, and keeps its quotes out", () => {
+    const rec = recommendation({
+      intervention: "standardise",
+      supportingInterventions: ["workflow"],
+      proposedChange: "People: Write the list.\nSystems: Route by it.",
+      changes: { people: "Write the list.", system: "Route by it.", ai: "" },
+      evidence: [{ conversationId: "c1" as Id<"conversations">, quote: "it is all in my memory" }],
+    });
+    const { body } = composeChangePlan(input(rec));
+
+    expect(body).toContain("**Supplier onboarding** process: changes to people, systems.");
+    expect(body).toContain("## The change\n\n- **People:** Write the list.\n- **Systems:** Route by it.");
+    expect(body).not.toContain("**Alongside:**");
+    expect(body).not.toContain("in my memory");
+  });
+});
+
+describe("recommendation parts", () => {
+  test("label the parts it changes and count a technical part", () => {
+    const content = recommendation({
+      intervention: "standardise",
+      supportingInterventions: ["training", "ai_assist"],
+      changes: { people: "Agree it.", system: " ", ai: "AI drafts it." },
+    }).content;
+    expect(changeParts(content)).toEqual(["people", "ai"]);
+    expect(kindLabel(content)).toBe("People · AI");
+    expect(isTechnical(content)).toBe(true);
+    // A v10 row reads as before.
+    const v10 = recommendation().content;
+    expect(changeParts(v10)).toEqual([]);
+    expect(kindLabel(v10)).toBe("Role or policy");
+    expect(isTechnical(v10)).toBe(false);
   });
 });

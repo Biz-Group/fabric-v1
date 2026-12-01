@@ -11,7 +11,10 @@
 
 import {
   CAUSE_BASIS_LABEL,
+  CHANGE_PART_LABEL,
+  changeParts,
   INTERVENTION_LABEL,
+  type ChangePart,
   type ClientRecommendation,
   type Intervention,
   type RecommendationContent,
@@ -48,6 +51,12 @@ const ROLLBACK: Record<Intervention, string> = {
   agent: "Turn the agent off and route requests back to people.",
 };
 
+const PART_IN_SENTENCE: Record<ChangePart, string> = {
+  people: "people",
+  system: "systems",
+  ai: "AI",
+};
+
 function bullets(items: readonly string[]): string {
   return items.map((item) => `- ${item}`).join("\n");
 }
@@ -73,14 +82,19 @@ export function composeChangePlan(input: ChangePlanInput): {
   const people = recommendation.scores?.peopleAffected ?? [];
   const interviews = recommendation.scores?.evidence.interviews ?? 0;
   const reviewOn = formatDate(input.today + REVIEW_AFTER_DAYS * 86_400_000);
+  // An evidence-stage recommendation's people, systems and AI parts. Its
+  // quotes stay in the app: this plan is copied out to be shared.
+  const parts = changeParts(content);
+  const kind =
+    parts.length > 0
+      ? `changes to ${parts.map((part) => PART_IN_SENTENCE[part]).join(", ")}`
+      : INTERVENTION_LABEL[content.intervention].toLowerCase();
 
   const sections: string[][] = [
     [
       `# ${recommendation.title}`,
       "",
-      `A change to the **${input.processName}** process: ${INTERVENTION_LABEL[
-        content.intervention
-      ].toLowerCase()}.` +
+      `A change to the **${input.processName}** process: ${kind}.` +
         (interviews > 0
           ? ` Based on ${interviews} ${interviews === 1 ? "interview" : "interviews"}.`
           : ""),
@@ -101,8 +115,10 @@ export function composeChangePlan(input: ChangePlanInput): {
     [
       "## The change",
       "",
-      content.proposedChange,
-      ...(content.supportingInterventions.length > 0
+      parts.length > 0 && content.changes
+        ? bullets(parts.map((part) => `**${CHANGE_PART_LABEL[part]}:** ${content.changes![part]}`))
+        : content.proposedChange,
+      ...(content.supportingInterventions.length > 0 && parts.length === 0
         ? [
             "",
             `**Alongside:** ${content.supportingInterventions

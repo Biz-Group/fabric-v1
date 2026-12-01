@@ -217,6 +217,22 @@ export const recommendationContentValidator = v.object({
   openQuestions: v.array(v.string()),
   risks: v.array(v.string()),
   frequency: recommendationFrequencyValidator,
+  /**
+   * Evidence stage (v11) only: what changes for people, in systems and with
+   * AI, each "" when nothing changes there. `proposedChange` holds the three
+   * joined, for surfaces that read one field.
+   */
+  changes: v.optional(
+    v.object({ people: v.string(), system: v.string(), ai: v.string() }),
+  ),
+  /**
+   * Evidence stage (v11) only: contributors' words behind the recommendation,
+   * each checked word for word against the transcript. Shown in the app only;
+   * readers drop quotes whose contribution has since been deleted or moved.
+   */
+  evidence: v.optional(
+    v.array(v.object({ conversationId: v.id("conversations"), quote: v.string() })),
+  ),
 });
 
 /** Computed in code from the flow, so every score can be explained. */
@@ -1329,6 +1345,11 @@ export default defineSchema({
     errorMessage: v.optional(v.string()),
     promptVersion: v.string(),
     resultCount: v.optional(v.number()),
+    /**
+     * Evidence stage (v11) only: what would matter but nobody described, as
+     * questions for the next interview. Kept for review; not shown yet.
+     */
+    interviewQuestions: v.optional(v.array(v.string())),
     /** The flow's conversation count when the run started. */
     conversationCount: v.number(),
     /**

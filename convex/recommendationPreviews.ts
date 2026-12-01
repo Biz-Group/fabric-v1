@@ -344,11 +344,7 @@ export const runRecommendationPreview = internalAction({
       const scrubbed = scrubContributorNames(
         evidence.recommendations,
         input.contributorNames,
-      ).recommendations.map((rec, index) => ({
-        ...rec,
-        evidence: evidence.recommendations[index].evidence,
-        changes: evidence.recommendations[index].changes,
-      }));
+      ).recommendations;
       await ctx.runMutation(
         internal.recommendationPreviews.finishRecommendationPreview,
         {

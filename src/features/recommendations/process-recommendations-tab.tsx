@@ -44,6 +44,8 @@ import {
   DECISION_LABEL,
   DECISION_TONE,
   EFFORT_TONE,
+  CHANGE_PART_LABEL,
+  changeParts,
   INTERVENTION_LABEL,
   isTechnical,
   VALUE_TONE,
@@ -69,6 +71,7 @@ export function ProcessRecommendationsTab({
   departmentName,
   functionName,
   onOpenProcessFlow,
+  onOpenConversation,
   onAddContribution,
 }: {
   processId: Id<"processes">;
@@ -77,6 +80,8 @@ export function ProcessRecommendationsTab({
   functionName?: string | null;
   /** With a node id, opens the flow focused on that step. */
   onOpenProcessFlow?: (nodeId?: string) => void;
+  /** Opens a contribution, from a quote in a recommendation. */
+  onOpenConversation?: (conversationId: Id<"conversations">) => void;
   /** Pass only when the viewer may capture; the empty state offers it then. */
   onAddContribution?: () => void;
 }) {
@@ -455,6 +460,7 @@ export function ProcessRecommendationsTab({
                 setShowDetailOnMobile(false);
               }}
               onShowStep={onOpenProcessFlow ? (nodeId) => onOpenProcessFlow(nodeId) : undefined}
+              onOpenConversation={onOpenConversation}
               related={{
                 buildsOn:
                   allCurrent.find((rec) => rec._id === selected.buildsOnId) ?? null,
@@ -562,12 +568,22 @@ function RowMeta({ rec }: { rec: ClientRecommendation }) {
       </span>
     );
   }
-  const technical = isTechnical(rec.content.intervention);
+  const parts = changeParts(rec.content);
   return (
     <span className="mt-1.5 flex flex-wrap items-center gap-1.5">
-      <Badge tone={technical ? "info" : "success"} className="text-2xs">
-        {INTERVENTION_LABEL[rec.content.intervention]}
-      </Badge>
+      {parts.length > 0 ? (
+        // What it changes, not only its main kind: a "Standardise" with a
+        // workflow and an AI assistant in it reads as People, Systems and AI.
+        parts.map((part) => (
+          <Badge key={part} tone={part === "people" ? "success" : "info"} className="text-2xs">
+            {CHANGE_PART_LABEL[part]}
+          </Badge>
+        ))
+      ) : (
+        <Badge tone={isTechnical(rec.content) ? "info" : "success"} className="text-2xs">
+          {INTERVENTION_LABEL[rec.content.intervention]}
+        </Badge>
+      )}
       <ScoreText label="Value" level={rec.scores.value.level} tone={VALUE_TONE[rec.scores.value.level]} />
       <ScoreText label="Effort" level={rec.scores.effort.level} tone={EFFORT_TONE[rec.scores.effort.level]} />
       {rec.decisionStatus !== "new" ? (

@@ -2141,6 +2141,7 @@ export function ProcessWorkbench() {
                 departmentName={workbenchDepartmentName}
                 functionName={workbenchFunctionName}
                 onOpenProcessFlow={handleOpenProcessFlow}
+                onOpenConversation={handleOpenOverviewConversation}
                 // One button, so it opens the primary capture mode.
                 onAddContribution={
                   canEdit ? () => handleOpenRecordingMode("agent") : undefined
