@@ -62,6 +62,7 @@ import {
   buildEvidenceAIRequest,
   buildEvidenceUserContent,
   EVIDENCE_PROMPT_VERSION,
+  isEvidencePromptVersion,
   normalizeEvidenceRecommendations,
   prepareEvidenceTranscripts,
   type RawEvidenceConversation,
@@ -589,7 +590,7 @@ export const getRecommendationRunInput = internalQuery({
       processId: run.processId,
       flow,
       includeExisting: run.includeExisting ?? true,
-      includeTranscripts: run.promptVersion === EVIDENCE_PROMPT_VERSION,
+      includeTranscripts: isEvidencePromptVersion(run.promptVersion),
     });
     return { ...input, promptVersion: run.promptVersion };
   },
@@ -887,7 +888,7 @@ export const generateRecommendationsInternal = internalAction({
     );
     if (!owns) return;
 
-    const evidenceStage = input.promptVersion === EVIDENCE_PROMPT_VERSION;
+    const evidenceStage = isEvidencePromptVersion(input.promptVersion);
     const contributions = evidenceStage
       ? prepareEvidenceTranscripts(input.transcripts ?? [])
       : [];

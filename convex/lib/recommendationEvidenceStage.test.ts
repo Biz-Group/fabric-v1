@@ -8,6 +8,8 @@ import {
   composeProposedChange,
   EVIDENCE_MAX_RETRIES,
   EVIDENCE_MAX_TOKENS,
+  EVIDENCE_PROMPT_VERSION,
+  isEvidencePromptVersion,
   EVIDENCE_RESPONSE_SCHEMA,
   EVIDENCE_TIMEOUT_MS,
   normalizeEvidenceRecommendations,
@@ -251,6 +253,26 @@ describe("normalizeEvidenceRecommendations", () => {
     expect(result.questionsForNextInterview).toEqual(["Who signs off?"]);
   });
 
+  test("keeps a technical tag only when a systems or AI part makes it", () => {
+    const tagged = { ...wellFormed, supportingInterventions: ["integration", "workflow", "training"] };
+    const [peopleOnly] = normalizeEvidenceRecommendations(
+      { recommendations: [tagged], questionsForNextInterview: [] },
+      ["review"],
+      contributions,
+    ).recommendations;
+    expect(peopleOnly.supportingInterventions).toEqual(["training"]);
+
+    const [withSystem] = normalizeEvidenceRecommendations(
+      {
+        recommendations: [{ ...tagged, systemChange: "Route offers through a Power Automate flow." }],
+        questionsForNextInterview: [],
+      },
+      ["review"],
+      contributions,
+    ).recommendations;
+    expect(withSystem.supportingInterventions).toEqual(["integration", "workflow", "training"]);
+  });
+
   test("zero recommendations is an answer, not a failure", () => {
     const result = normalizeEvidenceRecommendations(
       { recommendations: [], questionsForNextInterview: ["What happens when the CV is missing?"] },
@@ -281,6 +303,14 @@ describe("changeText", () => {
       "None of the forms are digital; move them into SharePoint.",
     );
     expect(changeText("Save a Zendesk macro.")).toBe("Save a Zendesk macro.");
+  });
+});
+
+describe("isEvidencePromptVersion", () => {
+  test("matches every revision of the evidence stage, and nothing else", () => {
+    expect(isEvidencePromptVersion(EVIDENCE_PROMPT_VERSION)).toBe(true);
+    expect(isEvidencePromptVersion("recommendations-v11-evidence-2026-11-30")).toBe(true);
+    expect(isEvidencePromptVersion("recommendations-v10-2026-10-26")).toBe(false);
   });
 });
 

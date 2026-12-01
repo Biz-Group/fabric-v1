@@ -10,6 +10,7 @@ import {
   INTERVENTIONS,
   makeNameScrubber,
   MAX_RECOMMENDATIONS,
+  TECHNICAL_INTERVENTIONS,
   type GeneratedRecommendation,
   type Intervention,
   type RecommendationFrequency,
@@ -40,7 +41,15 @@ import {
  */
 
 export const EVIDENCE_PROMPT_VARIANT = "v11" as const;
-export const EVIDENCE_PROMPT_VERSION = "recommendations-v11-evidence-2026-11-30";
+export const EVIDENCE_PROMPT_VERSION = "recommendations-v11-evidence-2026-12-01";
+
+/**
+ * Whether a run's recorded prompt version is the evidence stage, in any of its
+ * revisions: a run started before a prompt change still finishes as v11.
+ */
+export function isEvidencePromptVersion(promptVersion: string): boolean {
+  return promptVersion.startsWith("recommendations-v11-");
+}
 
 /**
  * v10's 12,000 tokens was not enough: on the 1 December prod preview, a v11
@@ -310,7 +319,7 @@ Read all of it once, in full, then write your answer.
   Each of the three parts is something you recommend doing, not an optional extra: if you would not recommend it, write "none".
 - intervention: the main kind of change, one of:
 ${INTERVENTION_GUIDE}
-- supportingInterventions: the other kinds of change it includes, or empty
+- supportingInterventions: the other kinds of change that peopleChange, systemChange or aiChange actually make, or empty. List a kind only when one of those parts does it: "integration" only when a part has two systems exchange data, "workflow" only when a part automates a step, "ai_assist" or "agent" only when aiChange uses AI. Storing files in one place or using a template is "standardise", not "integration".
 - nodeIds: the steps it changes, ids from the flow only. Empty if no step in the flow fits.
 - firstStep: who does what first — small enough to start next week
 - successMeasure: the one observable sign it worked (a wait that disappears, a rework loop that stops, a count that drops). No invented figures.
@@ -601,10 +610,17 @@ export function normalizeEvidenceRecommendations(
     ];
     if (nodeIds.length === 0) gate.withoutStep += 1;
 
+    // A technical kind needs a part that makes it: with no systems and no AI
+    // change, a "workflow" or "integration" tag is a label without a change,
+    // and it would put the recommendation on the automation surfaces.
+    const hasTechnicalPart = changes.system !== "" || changes.ai !== "";
     const supportingInterventions = [
       ...new Set(
         textList(entry.supportingInterventions, Number.POSITIVE_INFINITY).filter(
-          (value) => INTERVENTION_SET.has(value) && value !== intervention,
+          (value) =>
+            INTERVENTION_SET.has(value) &&
+            value !== intervention &&
+            (hasTechnicalPart || !TECHNICAL_INTERVENTIONS.has(value as Intervention)),
         ),
       ),
     ] as Intervention[];
