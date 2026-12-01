@@ -517,6 +517,70 @@ describe("recommendation runs", () => {
     expect(counts).toEqual({ recommendations: 0, decisions: 0, reviews: 0, runs: 0 });
   });
 
+  test("a decision is carried over by hand to the recommendation that replaced it", async () => {
+    const t = harness();
+    const { processId } = await t.run((ctx) => seedOrg(ctx));
+    nextAnswer = { recommendations: [ROUTE] };
+    await runRecommendations(t, processId);
+    const [route] = (await readView(t, processId))!.recommendations;
+    await t
+      .withIdentity(identity("contributor"))
+      .mutation(api.recommendations.setRecommendationDecision, {
+        recommendationId: route._id,
+        to: "in_progress",
+      });
+
+    // Regenerated with a different kind of change, so identity did not carry.
+    nextAnswer = { recommendations: [CHECKLIST] };
+    await runRecommendations(t, processId);
+    const replaced = (await readView(t, processId))!;
+    const checklist = replaced.recommendations[0];
+    expect(checklist.decisionStatus).toBe("new");
+    expect(replaced.earlier.map((rec) => rec._id)).toEqual([route._id]);
+
+    await expect(
+      t.mutation(internal.recommendations.carryOverRecommendationDecision, {
+        clerkOrgId: OTHER_ORG,
+        fromId: route._id,
+        toId: checklist._id,
+      }),
+    ).rejects.toThrow("organisation");
+
+    await t.mutation(internal.recommendations.carryOverRecommendationDecision, {
+      clerkOrgId: ORG,
+      fromId: route._id,
+      toId: checklist._id,
+    });
+    const after = (await readView(t, processId))!;
+    expect(after.recommendations[0].decisionStatus).toBe("in_progress");
+    expect(after.earlier).toEqual([]);
+    const history = await t.run((ctx) =>
+      ctx.db
+        .query("recommendationDecisions")
+        .withIndex("by_clerkOrgId_and_recommendationId_and_createdAt", (q) =>
+          q.eq("clerkOrgId", ORG).eq("recommendationId", checklist._id),
+        )
+        .collect(),
+    );
+    expect(history).toEqual([
+      expect.objectContaining({
+        from: "new",
+        to: "in_progress",
+        actorName: "contributor person",
+        note: `Carried over from "${ROUTE.title}" when recommendations were regenerated.`,
+      }),
+    ]);
+
+    // Once carried, it cannot be carried again.
+    await expect(
+      t.mutation(internal.recommendations.carryOverRecommendationDecision, {
+        clerkOrgId: ORG,
+        fromId: route._id,
+        toId: checklist._id,
+      }),
+    ).rejects.toThrow("current and undecided");
+  });
+
   test("a fresh backfill runs without showing the model the current recommendations", async () => {
     const t = harness();
     const { processId } = await t.run((ctx) => seedOrg(ctx));

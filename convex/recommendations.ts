@@ -1281,6 +1281,70 @@ async function requireDecidableRecommendation(
  * Shortlist, dismiss (with a reason), start, finish or reopen. Contributors and
  * admins only; every change is recorded with who made it.
  */
+/**
+ * Ops only: moves a decision from a recommendation a regeneration replaced to
+ * its successor, when identity did not carry over by itself (a fresh backfill
+ * matches by steps and kind only). The history entry credits whoever made the
+ * original decision; the old row is retired so it is not listed twice.
+ *   npx convex run --prod recommendations:carryOverRecommendationDecision \
+ *     '{"clerkOrgId":"org_…","fromId":"…","toId":"…"}'
+ */
+export const carryOverRecommendationDecision = internalMutation({
+  args: {
+    clerkOrgId: v.string(),
+    fromId: v.id("processRecommendations"),
+    toId: v.id("processRecommendations"),
+  },
+  handler: async (ctx, args): Promise<{ carried: string }> => {
+    const from = await ctx.db.get(args.fromId);
+    const to = await ctx.db.get(args.toId);
+    if (!from || !to || from.clerkOrgId !== args.clerkOrgId || to.clerkOrgId !== args.clerkOrgId) {
+      throw new Error("Both recommendations must belong to this organisation.");
+    }
+    if (from.processId !== to.processId) {
+      throw new Error("Both recommendations must belong to the same process.");
+    }
+    if (from.decisionStatus === "new") throw new Error("The old recommendation has no decision.");
+    if (from.lifecycle === "active") throw new Error("The old recommendation is still current.");
+    if (to.source !== "v2" || to.lifecycle !== "active" || to.decisionStatus !== "new") {
+      throw new Error("The new recommendation must be current and undecided.");
+    }
+
+    const lastDecision = await ctx.db
+      .query("recommendationDecisions")
+      .withIndex("by_clerkOrgId_and_recommendationId_and_createdAt", (q) =>
+        q.eq("clerkOrgId", args.clerkOrgId).eq("recommendationId", from._id),
+      )
+      .order("desc")
+      .first();
+    if (!lastDecision) throw new Error("No decision history to carry over.");
+
+    const now = Date.now();
+    await ctx.db.patch(to._id, {
+      decisionStatus: from.decisionStatus,
+      dismissReason: from.dismissReason,
+      updatedAt: now,
+    });
+    await ctx.db.insert("recommendationDecisions", {
+      clerkOrgId: args.clerkOrgId,
+      processId: to.processId,
+      recommendationId: to._id,
+      from: "new",
+      to: from.decisionStatus,
+      reason: from.dismissReason,
+      note: `Carried over from "${from.title}" when recommendations were regenerated.`.slice(
+        0,
+        MAX_NOTE_LENGTH,
+      ),
+      actorUserId: lastDecision.actorUserId,
+      actorName: lastDecision.actorName,
+      createdAt: now,
+    });
+    await ctx.db.patch(from._id, { lifecycle: "superseded", updatedAt: now });
+    return { carried: from.decisionStatus };
+  },
+});
+
 export const setRecommendationDecision = mutation({
   args: {
     recommendationId: v.id("processRecommendations"),
