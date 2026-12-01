@@ -104,6 +104,7 @@ import type * as lib_orgRollout from "../lib/orgRollout.js";
 import type * as lib_processEvidenceInvalidation from "../lib/processEvidenceInvalidation.js";
 import type * as lib_processOverviewV2 from "../lib/processOverviewV2.js";
 import type * as lib_profileErasure from "../lib/profileErasure.js";
+import type * as lib_recommendationEvidenceStage from "../lib/recommendationEvidenceStage.js";
 import type * as lib_recommendationReconcile from "../lib/recommendationReconcile.js";
 import type * as lib_recommendationScoring from "../lib/recommendationScoring.js";
 import type * as lib_recommendationStage from "../lib/recommendationStage.js";
@@ -262,6 +263,7 @@ declare const fullApi: ApiFromModules<{
   "lib/processEvidenceInvalidation": typeof lib_processEvidenceInvalidation;
   "lib/processOverviewV2": typeof lib_processOverviewV2;
   "lib/profileErasure": typeof lib_profileErasure;
+  "lib/recommendationEvidenceStage": typeof lib_recommendationEvidenceStage;
   "lib/recommendationReconcile": typeof lib_recommendationReconcile;
   "lib/recommendationScoring": typeof lib_recommendationScoring;
   "lib/recommendationStage": typeof lib_recommendationStage;

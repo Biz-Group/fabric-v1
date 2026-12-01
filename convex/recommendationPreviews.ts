@@ -21,14 +21,22 @@ import {
   recommendationsPromptVersion,
   scrubContributorNames,
   type GeneratedRecommendation,
-  type RecommendationPromptVariant,
 } from "./lib/recommendationStage";
+import {
+  buildEvidenceAIRequest,
+  buildEvidenceUserContent,
+  EVIDENCE_PROMPT_VARIANT,
+  EVIDENCE_PROMPT_VERSION,
+  normalizeEvidenceRecommendations,
+  prepareEvidenceTranscripts,
+} from "./lib/recommendationEvidenceStage";
 import {
   askForRecommendations,
   describeFollowOnProposals,
   getFlow,
   isFlowUsable,
   loadRecommendationInput,
+  parseTextPayload,
 } from "./recommendations";
 
 /**
@@ -39,7 +47,10 @@ import {
  *
  * Ops only, by hand:
  *   npx convex run recommendationPreviews:startRecommendationPreview \
- *     '{"processes":[{"clerkOrgId":"org_…","processId":"…"}],"variants":["v9","v10"],"runs":3}'
+ *     '{"processes":[{"clerkOrgId":"org_…","processId":"…"}],"variants":["v10","v11"],"runs":3}'
+ * v11 is the evidence stage (lib/recommendationEvidenceStage.ts): it reads the
+ * transcripts, and its output keeps each recommendation's quotes and the
+ * questions for the next interview.
  *   npx convex run recommendationPreviews:getRecommendationPreviewReport '{"batchId":"…"}'
  *   npx convex run recommendationPreviews:deleteRecommendationPreviewBatch '{"batchId":"…"}'
  * A process's previews are also deleted with the process
@@ -58,8 +69,21 @@ const DELETE_BATCH = 100;
 
 const FAILED_MESSAGE = "The preview call did not finish.";
 
-function isVariant(value: string): value is RecommendationPromptVariant {
-  return (RECOMMENDATION_PROMPT_VARIANTS as readonly string[]).includes(value);
+/** The flow-only prompts, plus the evidence stage (v11), which reads transcripts. */
+const PREVIEW_VARIANTS = [
+  ...RECOMMENDATION_PROMPT_VARIANTS,
+  EVIDENCE_PROMPT_VARIANT,
+] as const;
+type PreviewVariant = (typeof PREVIEW_VARIANTS)[number];
+
+function isVariant(value: string): value is PreviewVariant {
+  return (PREVIEW_VARIANTS as readonly string[]).includes(value);
+}
+
+function previewPromptVersion(variant: PreviewVariant): string {
+  return variant === EVIDENCE_PROMPT_VARIANT
+    ? EVIDENCE_PROMPT_VERSION
+    : recommendationsPromptVersion(variant);
 }
 
 export const startRecommendationPreview = internalMutation({
@@ -82,7 +106,7 @@ export const startRecommendationPreview = internalMutation({
     const unknown = variants.filter((variant) => !isVariant(variant));
     if (variants.length === 0 || unknown.length > 0) {
       throw new Error(
-        `Variants must be some of ${RECOMMENDATION_PROMPT_VARIANTS.join(", ")}`,
+        `Variants must be some of ${PREVIEW_VARIANTS.join(", ")}`,
       );
     }
     if (args.processes.length === 0 || args.processes.length > MAX_PROCESSES) {
@@ -114,9 +138,7 @@ export const startRecommendationPreview = internalMutation({
             processId: target.processId,
             batchId,
             variant,
-            promptVersion: recommendationsPromptVersion(
-              variant as RecommendationPromptVariant,
-            ),
+            promptVersion: previewPromptVersion(variant as PreviewVariant),
             runIndex,
             includeExisting,
             status: "pending",
@@ -154,6 +176,7 @@ export const getRecommendationPreviewInput = internalQuery({
             processId: preview.processId,
             flow,
             includeExisting: preview.includeExisting,
+            includeTranscripts: preview.variant === EVIDENCE_PROMPT_VARIANT,
           })
         : null;
     return {
@@ -186,6 +209,21 @@ export const finishRecommendationPreview = internalMutation({
     output: v.optional(v.string()),
     followOnProposals: v.optional(v.array(v.string())),
     followOnsCapped: v.optional(v.number()),
+    evidenceGate: v.optional(
+      v.object({
+        proposed: v.number(),
+        droppedMalformed: v.number(),
+        droppedNoEvidence: v.number(),
+        withoutStep: v.number(),
+        quotesChecked: v.number(),
+        quotesVerified: v.number(),
+        quotesWeak: v.number(),
+        quotesFromInterviewer: v.number(),
+        quotesNotFound: v.number(),
+        transcriptsLeftOut: v.number(),
+      }),
+    ),
+    interviewQuestions: v.optional(v.array(v.string())),
     durationMs: v.optional(v.number()),
   },
   handler: async (ctx, args): Promise<void> => {
@@ -225,11 +263,25 @@ export const runRecommendationPreview = internalAction({
       return;
     }
 
+    const evidenceStage = preview.variant === EVIDENCE_PROMPT_VARIANT;
+    const contributions = evidenceStage
+      ? prepareEvidenceTranscripts(input.transcripts ?? [])
+      : [];
+    const baseRequest =
+      preview.variant === EVIDENCE_PROMPT_VARIANT
+        ? buildEvidenceAIRequest(
+            buildEvidenceUserContent({
+              processName: input.processName,
+              contributions,
+              flow: input,
+            }),
+          )
+        : buildRecommendationsAIRequest(
+            buildRecommendationsUserContent(input),
+            preview.variant,
+          );
     const request = {
-      ...buildRecommendationsAIRequest(
-        buildRecommendationsUserContent(input),
-        preview.variant,
-      ),
+      ...baseRequest,
       // Kept apart from the live stage in the usage ledger.
       operation: "process-recommendations-preview",
     };
@@ -281,6 +333,39 @@ export const runRecommendationPreview = internalAction({
     }
 
     const nodeIds = input.nodes.map((node) => node.id);
+
+    if (evidenceStage) {
+      // The whole tool input: questionsForNextInterview sits beside the list.
+      const raw = completion.toolInput ?? parseTextPayload(completion.text);
+      const evidence = normalizeEvidenceRecommendations(raw, nodeIds, contributions);
+      // Names in the transcripts were already replaced before the model saw
+      // them; this catches any that came through another field. It runs after
+      // the gate, which checks quotes against the text the model was sent.
+      const scrubbed = scrubContributorNames(
+        evidence.recommendations,
+        input.contributorNames,
+      ).recommendations.map((rec, index) => ({
+        ...rec,
+        evidence: evidence.recommendations[index].evidence,
+        changes: evidence.recommendations[index].changes,
+      }));
+      await ctx.runMutation(
+        internal.recommendationPreviews.finishRecommendationPreview,
+        {
+          previewId: args.previewId,
+          status: "ready",
+          output: JSON.stringify(scrubbed),
+          evidenceGate: {
+            ...evidence.gate,
+            transcriptsLeftOut: contributions.filter((c) => c.leftOut).length,
+          },
+          interviewQuestions: evidence.questionsForNextInterview,
+          durationMs: Date.now() - started,
+        },
+      );
+      return;
+    }
+
     const normalized = normalizeRecommendations(payload, nodeIds);
     const uncapped = normalizeRecommendations(
       payload,
@@ -330,6 +415,17 @@ type VariantTotals = {
   withRationale: number;
   standardiseShareOfTopLevel: number;
   meanDurationMs: number;
+  /** Evidence stage only: the quote gate's counts, summed over ready runs. */
+  evidenceGate?: Record<string, number>;
+  /** Evidence stage only: questions for the next interview, over ready runs. */
+  interviewQuestions?: number;
+  /**
+   * Evidence stage only: recommendations with a systems part and with an AI
+   * part. Its kind names only the main change, so a "standardise" with a
+   * workflow inside it would otherwise count as non-technical.
+   */
+  withSystemChange?: number;
+  withAiChange?: number;
 };
 
 function emptyTotals(): VariantTotals {
@@ -407,6 +503,11 @@ export const getRecommendationPreviewReport = internalQuery({
       ).length;
       t.technicalTotal += technical.length;
       for (const rec of top) {
+        const changes = (rec as { changes?: { system: string; ai: string } }).changes;
+        if (changes) {
+          if (changes.system) t.withSystemChange = (t.withSystemChange ?? 0) + 1;
+          if (changes.ai) t.withAiChange = (t.withAiChange ?? 0) + 1;
+        }
         t.topLevelByIntervention[rec.intervention] =
           (t.topLevelByIntervention[rec.intervention] ?? 0) + 1;
         if (rec.whyNotSimpler) t.withRationale += 1;
@@ -421,6 +522,14 @@ export const getRecommendationPreviewReport = internalQuery({
       t.followOnsCapped += preview.followOnsCapped ?? 0;
       if (preview.durationMs !== undefined) {
         (durations[preview.variant] ??= []).push(preview.durationMs);
+      }
+      if (preview.evidenceGate) {
+        const sums = (t.evidenceGate ??= {});
+        for (const [key, count] of Object.entries(preview.evidenceGate)) {
+          sums[key] = (sums[key] ?? 0) + count;
+        }
+        t.interviewQuestions =
+          (t.interviewQuestions ?? 0) + (preview.interviewQuestions?.length ?? 0);
       }
 
       const perProcess = (technicalByProcess[preview.processId] ??= {});

@@ -847,13 +847,16 @@ function escapeRegExp(value: string): string {
  * when three letters or longer, so "Will" in "Will Jones" is caught but the
  * word "will" is not.
  */
-export function scrubContributorNames(
-  recommendations: GeneratedRecommendation[],
-  contributorNames: readonly string[],
-): { recommendations: GeneratedRecommendation[]; replacements: number } {
-  const fullNames = [
-    ...new Set(contributorNames.map((name) => name.trim()).filter(Boolean)),
-  ];
+/**
+ * A function that replaces the given people's names in a text, counting the
+ * replacements. The matching rules are those described on
+ * `scrubContributorNames`.
+ */
+export function makeNameScrubber(
+  names: readonly string[],
+  replacement: string,
+): { scrub: (value: string) => string; replacements: () => number; isEmpty: boolean } {
+  const fullNames = [...new Set(names.map((name) => name.trim()).filter(Boolean))];
   const parts = [
     ...new Set(
       fullNames
@@ -871,14 +874,23 @@ export function scrubContributorNames(
     for (const pattern of patterns) {
       result = result.replace(pattern, () => {
         replacements += 1;
-        return "a contributor";
+        return replacement;
       });
     }
     return result;
   };
+  return { scrub, replacements: () => replacements, isEmpty: patterns.length === 0 };
+}
+
+export function scrubContributorNames(
+  recommendations: GeneratedRecommendation[],
+  contributorNames: readonly string[],
+): { recommendations: GeneratedRecommendation[]; replacements: number } {
+  const scrubber = makeNameScrubber(contributorNames, "a contributor");
+  const scrub = scrubber.scrub;
   const scrubList = (values: string[]) => values.map(scrub);
 
-  if (patterns.length === 0) return { recommendations, replacements: 0 };
+  if (scrubber.isEmpty) return { recommendations, replacements: 0 };
 
   return {
     recommendations: recommendations.map((rec) => ({
@@ -892,6 +904,7 @@ export function scrubContributorNames(
       openQuestions: scrubList(rec.openQuestions),
       risks: scrubList(rec.risks),
     })),
-    replacements,
+    // Read after the map above has run: properties evaluate in order.
+    replacements: scrubber.replacements(),
   };
 }

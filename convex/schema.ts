@@ -1450,6 +1450,26 @@ export default defineSchema({
     followOnProposals: v.optional(v.array(v.string())),
     /** Follow-ons the eight-item cap removed. */
     followOnsCapped: v.optional(v.number()),
+    /**
+     * Evidence stage (v11) only: what the quote gate kept and dropped, and the
+     * questions it returned for the next interview. Quotes themselves are in
+     * `output`, which never leaves this table.
+     */
+    evidenceGate: v.optional(
+      v.object({
+        proposed: v.number(),
+        droppedMalformed: v.number(),
+        droppedNoEvidence: v.number(),
+        withoutStep: v.number(),
+        quotesChecked: v.number(),
+        quotesVerified: v.number(),
+        quotesWeak: v.number(),
+        quotesFromInterviewer: v.number(),
+        quotesNotFound: v.number(),
+        transcriptsLeftOut: v.number(),
+      }),
+    ),
+    interviewQuestions: v.optional(v.array(v.string())),
     durationMs: v.optional(v.number()),
     createdAt: v.number(),
     completedAt: v.optional(v.number()),

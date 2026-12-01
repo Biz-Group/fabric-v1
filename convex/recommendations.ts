@@ -56,6 +56,7 @@ import {
   recommendationMatchKey,
 } from "./lib/recommendationScoring";
 import { planReconciliation } from "./lib/recommendationReconcile";
+import type { RawEvidenceConversation } from "./lib/recommendationEvidenceStage";
 import { isWorkspaceClosed } from "./lib/workspaceStatus";
 import {
   recommendationContentValidator,
@@ -345,7 +346,7 @@ export const regenerateRecommendations = mutation({
 // ---------------------------------------------------------------------------
 
 /** A provider that answers in text instead of the forced tool, fenced or not. */
-function parseTextPayload(text: string | null): unknown {
+export function parseTextPayload(text: string | null): unknown {
   if (!text) return null;
   const trimmed = text.trim();
   const body = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i)?.[1] ?? trimmed;
@@ -379,6 +380,11 @@ export async function loadRecommendationInput(
     processId: Id<"processes">;
     flow: Doc<"processFlows">;
     includeExisting: boolean;
+    /**
+     * Also return the transcripts, for the evidence stage (v11). Off for v10,
+     * which reads only the flow.
+     */
+    includeTranscripts?: boolean;
   },
 ) {
   const { flow } = args;
@@ -468,6 +474,28 @@ export async function loadRecommendationInput(
       conversations,
       flow.conversationCount,
     ),
+    // In "Conv. N" order, the numbering the flow's step sources use.
+    transcripts: args.includeTranscripts
+      ? conversations.map(
+          (conversation): RawEvidenceConversation => ({
+            inputMode: conversation.inputMode,
+            contributorName: conversation.contributorName,
+            transcript: (conversation.transcript ?? []).map((message) => ({
+              role: message.role,
+              content: message.content,
+              speakerId: message.speakerId,
+              speakerName: message.speakerName,
+            })),
+            speakerLabels: (conversation.speakerLabels ?? []).map((label) => ({
+              speakerId: label.speakerId,
+              displayName: label.displayName,
+            })),
+          }),
+        )
+      : null,
+    processName: args.includeTranscripts
+      ? ((await ctx.db.get(args.processId))?.name ?? null)
+      : null,
   };
 }
 
