@@ -17,6 +17,45 @@ export type MonthlyReleaseNote = {
 
 export const monthlyReleaseNotes: MonthlyReleaseNote[] = [
   {
+    id: "december-2026",
+    month: "December",
+    shortMonth: "Dec",
+    monthNumber: "12",
+    year: "2026",
+    headline: "Recommendations built on what people said",
+    summary:
+      "Recommendations now come straight from your interviews, quote the contributors behind them, and set out what changes for people, in systems and with AI.",
+    newFeatures: [
+      {
+        title: "What contributors said",
+        description:
+          "Every recommendation quotes the contributors behind it, and each quote opens the contribution it came from. Fabric checks every quote word for word, and leaves out a recommendation it cannot back with one.",
+      },
+      {
+        title: "People, systems and AI",
+        description:
+          "Each recommendation sets out what changes for people, in systems and with AI, and its tags show which of the three it touches. The change plan you copy lists the same parts.",
+      },
+    ],
+    enhancements: [
+      {
+        title: "Grounded in the interviews",
+        description:
+          "Recommendations are now written from the interviews themselves rather than from the process flow, so they stay closer to what people described and the constraints they mentioned.",
+      },
+      {
+        title: "Automations that really are automations",
+        description:
+          "A recommendation counts as an automation only when it changes a system or adds AI, so storing files in one place no longer shows up as an integration in Insights.",
+      },
+      {
+        title: "Quotes stay in Fabric",
+        description:
+          "Quotes appear only on the Recommendations tab. AskFabric, Claude and Copilot, the PDF report and the change plan leave them out, and a quote disappears if its contribution is deleted or moved.",
+      },
+    ],
+  },
+  {
     id: "november-2026",
     month: "November",
     shortMonth: "Nov",
@@ -97,6 +136,26 @@ export const monthlyReleaseNotes: MonthlyReleaseNote[] = [
         title: "Evidence labels that count people",
         description:
           "\"Corroborated\", agreements, step confidence and recommendation value now count the people behind them, not the number of contributions. One person interviewed twice is one account, and that is worth confirming with someone else.",
+      },
+      {
+        title: "Greeted by name",
+        description:
+          "The AI interviewer now greets you by your first name.",
+      },
+      {
+        title: "Process pages on smaller screens",
+        description:
+          "Process tabs fit phones and landscape screens, and the process flow gets more room in narrow panels.",
+      },
+      {
+        title: "Flows that include every interview",
+        description:
+          "If a flow leaves out an interview that described steps, Fabric rebuilds it once. \"New evidence available\" no longer appears after an automatic refresh.",
+      },
+      {
+        title: "Tidier recommendations",
+        description:
+          "A recommendation that builds on another is now valued below the change it depends on, and system names that were run together are split into separate systems.",
       },
       {
         title: "Small but noticeable fixes",
