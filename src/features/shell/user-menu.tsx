@@ -1,67 +1,24 @@
 "use client";
 
 import Link from "next/link";
-import {
-  OrganizationSwitcher,
-  UserButton,
-  useOrganizationList,
-} from "@clerk/nextjs";
+import { UserButton } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import { api } from "../../../convex/_generated/api";
 import { Settings } from "lucide-react";
 import { useWorkspaceRoutes } from "@/features/shell/use-workspace-routes";
+import { WorkspaceSwitcher } from "@/features/shell/workspace-switcher";
 import { ThemeToggle } from "@/features/theming/theme-toggle";
-
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "";
-
-function rootHostname(): string {
-  return ROOT_DOMAIN.split(":")[0] ?? "";
-}
 
 export function UserMenu({ compact = false }: { compact?: boolean }) {
   const membership = useQuery(api.users.getMyMembership);
   const role = membership?.role ?? "viewer";
   const routes = useWorkspaceRoutes();
-  const { userMemberships } = useOrganizationList({ userMemberships: true });
-  // Show the switcher only to users who actually have somewhere to switch to —
-  // i.e. super-admins fanned out across multiple tenants. Single-org users
-  // never need it.
-  const isMultiOrgUser = (userMemberships.data?.length ?? 0) > 1;
-
-  // When the user picks a different org in the switcher, Clerk redirects to
-  // this URL. We use the current port so local dev on lvh.me works.
-  const afterSelectUrl =
-    typeof window !== "undefined"
-      ? `${window.location.protocol}//:slug.${
-          window.location.port
-            ? `${rootHostname()}:${window.location.port}`
-            : rootHostname()
-        }/`
-      : undefined;
 
   return (
     <div className={compact ? "flex min-w-0 items-center gap-1.5" : "flex items-center gap-2"}>
-      {isMultiOrgUser && (
-        <OrganizationSwitcher
-          hidePersonal
-          afterSelectOrganizationUrl={afterSelectUrl}
-          appearance={{
-            elements: {
-              rootBox: compact ? "flex min-w-0 items-center" : "flex items-center",
-              organizationSwitcherTrigger:
-                compact
-                  ? "h-8 max-w-36 rounded-lg px-2 text-xs font-medium hover:bg-muted pointer-coarse:h-10"
-                  : "h-7 rounded-md px-2 text-xs font-medium hover:bg-muted",
-              // On phones the compact trigger is just the workspace logo, so
-              // a long name can't push search off the bar.
-              ...(compact && {
-                organizationPreviewTextContainer__organizationSwitcherTrigger:
-                  "hidden sm:flex",
-              }),
-            },
-          }}
-        />
-      )}
+      {/* Only users with somewhere to switch to (staff fanned out across
+          tenants) see it; it renders nothing for single-workspace users. */}
+      <WorkspaceSwitcher compact={compact} />
       {/* Compact (the top bar): phones reach Admin and the theme from the
           navigation sheet instead. */}
       {role === "admin" && (

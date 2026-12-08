@@ -18,22 +18,13 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { LoadingScreen } from "@/components/ui/loading-screen";
 import { PageTitle } from "@/components/ui/page-title";
 import { SectionLabel } from "@/components/ui/section-label";
-
-const ROOT_DOMAIN = process.env.NEXT_PUBLIC_ROOT_DOMAIN ?? "";
+import { tenantWorkspaceUrl } from "@/features/tenants-console/tenant-url";
 
 // The main action on an access screen sits alone, so it's a step up from `lg`.
 const ACCESS_ACTION = "h-11 px-5";
 
 // After this long on a loading screen, offer a way out instead of spinning on.
 const STALLED_AFTER_MS = 20_000;
-
-function buildSubdomainUrl(slug: string): string {
-  if (typeof window === "undefined") return "";
-  const { protocol, port } = window.location;
-  const rootHostname = ROOT_DOMAIN.split(":")[0];
-  const host = port ? `${rootHostname}:${port}` : rootHostname;
-  return `${protocol}//${slug}.${host}/`;
-}
 
 type WorkspaceLink = { id: string; name: string; slug: string };
 
@@ -407,7 +398,7 @@ function NotInWorkspace({
             {otherWorkspaces.map((workspace) => (
               <a
                 key={workspace.id}
-                href={buildSubdomainUrl(workspace.slug)}
+                href={tenantWorkspaceUrl(workspace.slug)}
                 className={buttonVariants({ variant: "outline" })}
               >
                 {workspace.name}
