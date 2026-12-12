@@ -33,6 +33,9 @@ variables rather than client-side.
 
 ## Documentation
 
+See the [onboarding tour and marketing film guide](tools/demo-video/README.md)
+to review both cuts locally or regenerate their captions, posters and videos.
+
 The product requirements, architecture overview, runbooks and design plans are
 internal and live in a local `docs/` folder that is not committed. Code comments
 that cite `docs/...` refer to those files.

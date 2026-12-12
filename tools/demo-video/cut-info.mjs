@@ -1,5 +1,5 @@
 // Prints both cuts' scene timing and writes their captions and poster times to out/
-// (see src/cut/gen-captions.ts). Safe to run any time: it writes nothing outside out/.
+// Pass --review to write to out/review/ and preserve the original comparison files.
 import { execFileSync } from "node:child_process";
 import { buildSync } from "esbuild";
 

@@ -1,174 +1,151 @@
-# Product tour video
+# Fabric onboarding tour and marketing film
 
-Builds the two-minute tour that new members watch in the first-run welcome, and that
-anyone can replay from the header's Help menu (`src/features/onboarding/tour-player.tsx`
-plays it). The output lives in `public/demo/`. The welcome's transcript is read from the
-`.vtt` captions, so keep them in step with the narration.
+| Remotion composition | December preview | What viewers see |
+| --- | --- | --- |
+| `Tour` | 1:44 | The workspace at 0:03, then how to find a process, start an AI interview and review the contribution. |
+| `Film` | 1:46 | “Why do project handovers stall?” An illustrative interview about missing documents leads into the product demo, Claude and Copilot Studio, and a demo invitation. |
 
-The video is built from real screens of the `biz-group` tenant. Before any screenshot
-is taken, people's names are swapped for stand-ins in the browser. Captures are then
-animated in [Remotion](https://remotion.dev) and synced to an ElevenLabs Eleven v4
-voiceover.
+Both cuts show how Fabric compares accounts, maps a process and recommends changes.
+The AskFabric scene shows the answer, highlights its first citation and zooms in on
+the Sources list. The five-stage loop remains available in Studio as a standalone explainer.
 
-Requirements: Node 24, Google Chrome, and `ffmpeg`/`ffprobe` on `PATH`.
+**These are local previews.** The [onboarding player](../../src/features/onboarding/tour-player.tsx)
+and [marketing dialog](../../src/features/marketing/marketing-landing-demos.tsx)
+still play the November tour from the app's `public/demo/`. The onboarding transcript
+comes from the same WebVTT file as the captions.
+
+## Watch or rebuild the previews
+
+If the previews already exist, open `tools/demo-video/out/review/index.html` in
+Chrome. Choose a video and jump to any scene. **December original** switches to
+the corresponding scene in the previous cut when both originals are available.
+
+To rebuild, use Node 24, Chrome, and `ffmpeg` and `ffprobe` on your PATH.
+Start at the repository root. All subsequent commands run in `tools/demo-video`.
 
 ```sh
 cd tools/demo-video
-npm install
+npm ci
+npm run review
 ```
 
-## Reviewing both cuts locally
+The build needs local assets. On a fresh checkout, see [Local inputs](#local-inputs).
+Review refreshes the voice index, renders both cuts at 1080p and 30 fps, normalises
+audio to −16 LUFS and generates the player. It uses existing captures and recordings
+without signing in, asking a question or calling ElevenLabs.
 
-With the captures, voice and sound effects in place, run `npm run review` from
-`tools/demo-video`. Open `out/review/index.html` in Chrome. The page includes chapter
-shortcuts, captions and both MP4s. The command refreshes the voice index, renders
-both cuts and normalises audio to −16 LUFS. It writes the previews under
-`out/review/` and leaves the app and the original masters alone.
+| Under `out/review/` | Contents |
+| --- | --- |
+| `index.html` | Local player with scene shortcuts and English captions |
+| `fabric-tour.mp4`, `fabric-film.mp4` | Finished previews with selectable English subtitles |
+| `fabric-{tour,film}.en.vtt`, `fabric-{tour,film}.jpg` | Web captions and posters |
+| `{tour,film}-raw.mp4` | Remotion renders used by `review.mjs` |
 
-The version switch appears when the original December masters, captions and poster
-times from commit `4e66542` are still in `out/`. Switching versions restarts the
-corresponding scene. Run review before standard render or cut-info commands if you
-want this comparison, since those commands reuse the original filenames.
+After a player-only edit, run `node review.mjs` to reuse the current raw renders.
+After a visual, timing or narration change, run `npm run review` again.
 
-## Regenerating
+## Preserve the comparison
 
-1. **Sign in.** Run `npm run login`. It opens Chrome on `biz-group.bizfabric.ai`. Sign
-   in as an admin, and the window closes by itself. The session is kept in `profile/`,
-   which is gitignored.
-2. **Names to mask.** Copy `mask-names.example.json` to `mask-names.json`, then list
-   every real name that can appear on screen, along with its stand-in. That includes
-   contributors, people named in transcripts, and your own name. This file is
-   gitignored.
-3. **Capture.** Run `npm run capture`. It walks the tenant headlessly at 2× density and
-   writes the stills, the scroll/pan frame sequences, and `manifest.json` to
-   `public/cap/`. It also takes a hover still before each click and one still per
-   keystroke in the command palette. The run aborts if any real name from
-   `mask-names.json` is still on screen in any state.
-   - The check only knows the listed names. Look over new screens for anyone else,
-     such as people named in recommendations.
-   - It only views. It never clicks a decision, rating or regenerate control.
-   - It clears any page zoom saved in `profile/`. A Ctrl+ during sign-in would
-     otherwise rescale every capture.
-   - Recommendation quotes are swapped for stand-in text. The pairs live in `quote-standins.json`
-     (gitignored, since they hold phrases from real quotes; copy `quote-standins.example.json`).
-     A recommendation still showing any other quote is refused, so when the recommendation
-     changes, write new stand-ins first.
-   - **AskFabric** is captured separately, by `node capture-ask.mjs`, into `public/cap-ask/`.
-     Its first run asks one fixed question and keeps the thread, which uses one of the
-     account's daily AskFabric questions. Later runs reopen the saved thread
-     (`public/cap-ask/thread.txt`) and never ask again. `--ask-again` asks afresh.
-4. **Voiceover.** Run:
-   ```sh
-   ELEVENLABS_API_KEY=$(npx convex env get ELEVENLABS_API_KEY) npm run voice
-   ```
-   Run that last line from the repo root, or pass the key yourself. It sends the narration
-   in `clips.json` to the `eleven_v4` model with voice `Fusz6E05Jf8e5xqSb8Sd` (set in `tts.mjs`).
-   It writes one MP3 and its character timings per clip to `public/vo2/`, then rebuilds
-   `public/vo2/index.json`.
-   - The `[tags]` in the narration are Eleven v4 audio tags. They are performance
-     direction, not words, and they are stripped from the captions.
-   - Pass clip ids to voice only some clips, for example `npm run voice -- f-close`.
-     Without ids it voices every clip still on a placeholder.
-5. **Sound effects.** Run `npm run sfx`. It downloads the click and whoosh (CC0, from
-   `@remotion/sfx`) into `public/sfx/`. It also synthesises three soft key taps
-   (`key1`–`key3.wav`) for keystrokes, since `@remotion/sfx` has no keyboard sound. The new
-   cuts use those for typing; mouse clicks keep the click.
-6. **Preview.** Run `npm run studio` to scrub the timeline or `npm run review` for local MP4s.
-7. **Render.** Run `npm run render:tour` and `npm run render:film`. They write
-   `out/fabric-tour-master.mp4` and `out/fabric-film-master.mp4`.
-   - Don't run `npm run render` or `npm run finish` yet. They still build and publish the
-     November tour (see *The two cuts*), and `finish.mjs` has not been pointed at the new
-     masters.
+The December originals were rendered from `4e66542`. Git does not store the videos.
+The player needs these files in `out/` for both `tour` and `film`.
 
-## When the UI changes
+- `fabric-{cut}-master.mp4`
+- `cut-{cut}.en.vtt`
+- `cut-{cut}-poster-at.txt`
 
-The cuts in `src/cut/plan.tsx` use spoken phrases as timing cues. After a script edit,
-run `npm run vo-index` and check the cues with `npm run cut-info`.
+**Back up those six files before replacing the masters or their captions.**
+The player reads the original videos directly from these paths. For routine checks,
+use the first three commands below.
 
-Cursor targets, highlights, and zooms use element boxes in 1920×1080 CSS pixels. They
-all come from `public/cap/manifest.json`, which `capture.mjs` measures from the live DOM.
-After a layout change, run the capture again. Then check the boxes by drawing them over
-their stills before you render.
+| Command | Effect |
+| --- | --- |
+| `npm run studio` | Scrub the compositions under **Cuts** and **Explainers**. |
+| `npm run cut-info -- --review` | Print scene timings and write captions, chapter starts and poster times under `out/review/`. |
+| `npm run review` | Rebuild both previews and the player. Preserve the originals. |
+| `npm run cut-info` | Replace both caption files and poster times in `out/`. |
+| `npm run render:tour` or `npm run render:film` | Replace the corresponding master in `out/`. |
 
-## Explainer scenes
+**Avoid `npm run render` and `npm run finish` for these cuts.** They target the
+frozen November composition, `FabricDemo`. The former would pair November narration
+with December captures. The latter writes into the app's `public/demo/`.
 
-Some scenes are drawn rather than captured. They live in `src/explainers/`:
+## Local inputs
 
-| File | Scene |
-|---|---|
-| `Problem.tsx` | The problem (marketing film only) |
-| `Interview.tsx` | Example interview about missing handover files (marketing film only) |
-| `Loop.tsx` | How Fabric works (Studio only) |
-| `Voices.tsx` | Many voices, one picture |
-| `Lanes.tsx` | People, systems and AI |
-| `Assistants.tsx` | Fabric in Claude and Copilot Studio (marketing film only) |
+The tool's `public/`, `profile/` and `out/` directories are gitignored. Restore
+the following assets from a trusted local copy or regenerate them as described below.
 
-Each one takes its local time `t`. Some also take named cues. The scene plan aligns the explainers with the narration.
+| Path | Purpose |
+| --- | --- |
+| `public/cap/` | Main screenshots, scroll and pan sequences, and element positions in `manifest.json` |
+| `public/cap-ask/` | AskFabric screenshots, stream, manifest and saved thread address |
+| `public/vo2/` | December MP3s, character timings and generated `index.json` |
+| `public/sfx/` | Mouse click, transition sound and three key taps |
+| `public/vo/` | November timing JSON files, including `durations.json`. Restore these from backup because `src/Root.tsx` still imports the frozen composition. |
 
-- **Preview:** they show in the Studio under *Explainers*. Watchable renders are in `out/explainers/`.
-- **Render one:**
-  ```sh
-  npx remotion render src/index.ts Explainer-Loop out/explainers/Loop.mp4
-  ```
-- **Content:** the contributors are fictional initials, and the handover interview is illustrative. Explainers never show real names or tenant content.
-- **Look:** explainers draw like the app, not the old brand proposal. Colours come from `src/app/globals.css`, along with Inter and lucide icons. Shared pieces live in `theme.ts` and `ui.tsx`:
-  - white bordered cards on a slightly darker neutral canvas;
-  - the workspace accent seen in the captures (Biz Group navy);
-  - the app's badge tones.
-- **Logos:** the assistant panes name Claude and Copilot Studio in text only. They carry no logos and don't imitate either product's interface.
+The 11 December backup is `fabric-v1-demo-video-public-backup-2026-12-11` beside
+the repo on the original workstation. Restore only the missing November timing
+files for a current build. Replacing all of `public/` would revert the captures.
 
-The storyboard is in [docs/demo-video-refresh-plan.md](../../docs/demo-video-refresh-plan.md).
+### Refresh the product screens
 
-## The two cuts (December 2026)
+1. Run `npm run login` and sign in to `biz-group.bizfabric.ai` as an admin.
+   Chrome closes when sign-in completes. Keep `profile/` and `after-login.png` private.
+2. Copy [mask-names.example.json](mask-names.example.json) to `mask-names.json`
+   and [quote-standins.example.json](quote-standins.example.json) to
+   `quote-standins.json`. Fill in the private substitutions for contributors,
+   transcript names, your own name and the recommendation quotes.
+3. Run `npm run capture`. This **replaces `public/cap/`** and resets saved site
+   zoom in the capture profile. The script records the UI at 2× density, without
+   changing decisions, ratings or generated recommendations.
+4. Run `npm run capture-ask` only if the AskFabric shots need refreshing.
+   **Without `public/cap-ask/thread.txt`, this sends a live question** and uses one
+   daily question from the account. The question is “What slows down project
+   handovers in PM Flow?” Later runs reopen the thread and refresh the answer
+   stills. Keep the whole directory together so the earlier typing and streaming
+   frames survive. Use `npm run capture-ask -- --ask-again` to ask afresh.
+5. Inspect the stills for unlisted names and sensitive text. The automated checks
+   cover listed names and unswapped recommendation quotes. Check the measured
+   boxes in both manifests against the 1920×1080 layout, especially the first
+   citation in `ask-answer-top` and the Sources list in `ask-answer`.
 
-The refresh builds two videos from shared scenes. The November tour (`FabricDemo`,
-`Demo.tsx`, `timeline.ts`, `script.json`, `public/vo`) is **frozen**: its finished copy in
-`../../public/demo` keeps serving until the new tour replaces it. Don't re-render it from
-here. `public/cap` now holds the December captures, so a render would pair November
-narration with December screens. To rebuild it, restore `public/` from the backup taken on
-11 December 2026 (`fabric-v1-demo-video-public-backup-2026-12-11`, beside the repo folder).
+### Update narration and sound
 
-| Composition | What it is | Clip order |
-|---|---|---|
-| `Tour` | In-app tour, 1:44 voiced | `clips.json` → `cuts.tour` |
-| `Film` | Marketing film, 1:46 voiced | `clips.json` → `cuts.film` |
+Edit [clips.json](clips.json) for the narration and cut order. Update matching
+phrase cues in [plan.tsx](src/cut/plan.tsx) and [timeline.ts](src/cut/timeline.ts).
+A missing phrase stops the cut from building.
 
-- **Narration:** `clips.json`. Clip ids are new, and voice goes to `public/vo2`.
-- **Timing:** `src/cut/timeline.ts` reads `public/vo2/index.json`, which `vo-index.mjs` writes.
-  - The tour uses just “Welcome to Fabric!” from the December recording. The index trims the audio timing and captions together.
-  - A clip that hasn't been voiced gets a placeholder alignment at the November narrator's speaking rate.
-  - The cut then plays silently, with the narration shown on screen as *Voice pending*.
-  - Rerun `npm run vo-index` after editing `clips.json`.
-- **Choreography:** `src/cut/plan.tsx`, one function per clip.
-  - Each sets up its own screen, camera and cursor, so the same scene works in either cut.
-  - Visual cues are phrases from `clips.json`. Keep them in step when the narration changes: a missing phrase throws when the cut is built.
-- **Rendering:** `src/cut/Cut.tsx` draws either cut. Title cards live in `src/cut/cards.tsx`.
-- **Check lengths and write captions:** `npm run cut-info` prints each cut's scene timing. It also writes `out/cut-{tour,film}.en.vtt` and the poster times to `out/`. The names differ from the November tour's, which `finish.mjs` copies into the app.
-- **Voice:** `ELEVENLABS_API_KEY=... npm run voice -- [clipId ...]` (step 4 above).
-  - With ids, it voices exactly those clips. Without ids, it voices every clip still on a placeholder.
-  - Either way it rebuilds the index afterwards.
-- **Render:** `npm run render:tour` / `npm run render:film`.
-  - `finish.mjs` still finishes only the November tour. Point it at the new masters when they replace it.
+```sh
+npm run vo-index
+npm run cut-info -- --review
+```
 
-**What the cuts show.** Everything comes from the December recapture:
-- Recommendations: PM Flow's first recommendation, with stand-in quotes.
-- AskFabric: one question on PM Flow, with a close-up of the answer and its first citation before the Sources list.
+The voice index reuses the first sentence of the longer December welcome and
+trims the captions to match. Missing or changed recordings get estimated timing
+and a silent **Voice pending** overlay. Check for these before sharing a preview.
 
-## Notes
+To record, set `ELEVENLABS_API_KEY` in the shell environment. Run `npm run voice`
+to voice pending clips, or `npm run voice -- f-close` to replace a specific clip.
+Both commands send text to ElevenLabs and rebuild the index. [tts.mjs](tts.mjs)
+uses `eleven_v4` with voice `Fusz6E05Jf8e5xqSb8Sd`. Bracketed delivery directions
+stay out of the captions.
 
-- There is deliberately no motion blur, light leak or text shine. They were tried in
-  November 2026 and taken out:
-  - `CameraMotionBlur` blends a stack of layers, which washed out and tinted frames as it
-    switched on and off.
-  - `HtmlInCanvasMotionBlur` fails to render on Windows in 4.0.539.
-  - The `@remotion/effects` light leak shifted hue from frame to frame.
-- To catch flashes before shipping, run `ffmpeg ... -vf signalstats` on the web MP4 and
-  look for frames whose average colour jumps away and straight back.
-- Highlights are drawn as depth of field. The target is a sharp copy of the screen,
-  clipped to its box and lifted off a blurred, faded page.
-  - Small targets inside a focused one use `ring: true`.
-  - Back-to-back highlights share one focus span, so the page doesn't sharpen between
-    them.
-- The intro rings must stay strong enough to survive the web encode. At their earlier
-  strength they sat 2–3 brightness levels off the paper and vanished.
-- Remotion needs a Company License for organizations with more than 3 employees.
+Run `npm run sfx` to download the CC0 click and whoosh and synthesise three key taps.
+
+## Editing and quality checks
+
+- [Cut.tsx](src/cut/Cut.tsx) draws the app, cursor, highlights and chapter bar.
+  [cards.tsx](src/cut/cards.tsx) draws the titles. Use `ring: true` for a small
+  target inside a larger highlight so both remain legible.
+- [Explainers](src/explainers/) use fictional initials and the app's visual style.
+  Keep the handover example consistent across Problem, Interview, Voices and
+  Assistants. Check the People, Systems and AI text in `plan.tsx` against the
+  captured recommendation after every recapture.
+- To render one scene, run
+  `npx remotion render src/index.ts Explainer-Interview out/explainers/Interview.mp4`.
+- Watch with captions enabled. Check the Copy button, citation, Sources list
+  and final transition. The assistant panes should fade directly into the end card.
+  Use FFmpeg's `signalstats` filter to investigate sudden one-frame colour jumps.
+- Keep the title rings visible after encoding. Earlier motion blur, light leaks
+  and shine caused rendering issues or distracting colour changes.
+- Before public release, confirm the Remotion licence and review the local
+  storyboard in `docs/demo-video-refresh-plan.md` for the original decisions.

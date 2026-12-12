@@ -2,7 +2,7 @@
   "name": "fabric-demo-video",
   "private": true,
   "type": "module",
-  "description": "Captures the live product and renders the first-run tour video served from public/demo.",
+  "description": "Captures Fabric and renders the onboarding tour and marketing film for local review.",
   "scripts": {
     "login": "node login.mjs",
     "capture": "node capture.mjs",
