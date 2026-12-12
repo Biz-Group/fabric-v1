@@ -6,11 +6,16 @@
   "scripts": {
     "login": "node login.mjs",
     "capture": "node capture.mjs",
+    "capture-ask": "node capture-ask.mjs",
     "voice": "node tts.mjs",
     "sfx": "node sfx.mjs",
     "studio": "remotion studio src/index.ts",
     "render": "remotion render src/index.ts FabricDemo out/fabric-demo-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k",
-    "finish": "node finish.mjs"
+    "finish": "node finish.mjs",
+    "vo-index": "node vo-index.mjs",
+    "cut-info": "node cut-info.mjs",
+    "render:tour": "remotion render src/index.ts Tour out/fabric-tour-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k",
+    "render:film": "remotion render src/index.ts Film out/fabric-film-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k"
   },
   "dependencies": {
     "@remotion/cli": "4.0.539",

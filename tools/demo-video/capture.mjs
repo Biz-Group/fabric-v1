@@ -98,11 +98,36 @@ const onScreen = async (locator, nth = 0, test = (b) => true) => {
   return locator.first();
 };
 
+// Contributor quotes on the recommendation are swapped for stand-ins written from the real
+// ones (decision D4, docs/demo-video-refresh-plan.md). A recommendation still that shows any
+// other quote is refused, so a changed recommendation can't put real words on screen.
+// Pairs of [phrase from the real quote, stand-in], in quote-standins.json (gitignored, like
+// mask-names.json, since the phrases are real contributor words).
+const QUOTE_STANDINS = fs.existsSync("quote-standins.json")
+  ? JSON.parse(fs.readFileSync("quote-standins.json", "utf8"))
+  : [];
+const standInQuotes = (name) =>
+  page.evaluate(
+    ([pairs, strict]) => {
+      const left = [];
+      for (const q of document.querySelectorAll("blockquote")) {
+        const hit = pairs.find(([real, fake]) => q.textContent.includes(real) || q.textContent === fake);
+        if (hit) q.textContent = hit[1];
+        else if (strict) left.push(q.textContent.slice(0, 60));
+      }
+      return left;
+    },
+    [QUOTE_STANDINS, name.startsWith("recs")],
+  ).then((left) => {
+    if (left.length) throw new Error(`unswapped quote in ${name}: ${left.join(" | ")}`);
+  });
+
 // Every real word in the mask list (names, not initials) must be absent from each capture.
 const LEAKS = [...new Set(MASK_PAIRS.flatMap(([real]) => real.match(/[A-Za-z]{3,}/g) ?? []))];
 // Text nodes are masked by mask.js; input values are not, so swap those here,
 // then refuse to continue if any real name is still on screen.
 const scrub = async (name) => {
+  await standInQuotes(name);
   const text = await page.evaluate((pairs) => {
     for (const el of document.querySelectorAll("input, textarea")) {
       for (const [real, fake] of pairs) el.value = el.value.split(real).join(fake);
@@ -356,6 +381,8 @@ await shot("insights", {
 await hover("insights-hover-recommendations", tab("Recommendations"));
 
 // --- Recommendations --------------------------------------------------------------
+// The first recommendation (highest value): quotes, then "What to change" by part, the pilot,
+// the AI next step and the change plan.
 await tab("Recommendations").click();
 await settle();
 await page.waitForTimeout(3000);
@@ -366,7 +393,15 @@ const listRight = await box(rows.first()).then((b) => b.x + b.w);
 const inDetail = (locator) => onScreen(locator, 0, (b) => b.x > listRight);
 const detailLabel = async (label) => card(await inDetail(page.getByText(new RegExp(`^${label}$`, "i"))))();
 const firstTitle = (await rows.first().innerText()).split("\n")[0].trim();
+manifest.recTitle = firstTitle;
 const problemLabel = page.getByText(/^the problem$/i);
+// A detail section: the <section> around its label.
+const section = (label) => async () =>
+  rect(
+    await (await inDetail(page.getByText(new RegExp(`^${label}$`, "i"))))
+      .evaluate((el) => (el.closest("section") ?? el.parentElement).getBoundingClientRect().toJSON())
+      .catch(() => null),
+  );
 await shot("recs", {
   list: upUntil(rows.first(), problemLabel),
   row: rows.first(),
@@ -376,16 +411,20 @@ await shot("recs", {
   value: () => detailLabel("value"),
   effort: () => detailLabel("effort"),
   evidence: () => detailLabel("evidence"),
+  quotes: section("what contributors said"),
+  parts: section("what to change"),
 });
 {
-  // Detail pane down to the pilot and the change plan's Copy button.
+  // Down to "What to change", which brings the pilot, the next step and the plan on screen.
   const copy = page.getByRole("button", { name: /^Copy (change plan|for Copilot Studio)$/ });
-  const tryIt = page.getByText(/^try it$/i).first();
-  const target = Math.round(await scrollTargetOf(tryIt, 24));
-  await scrollSequence("recs_scroll", await scrollParentOf(tryIt), target, 14);
+  const change = page.getByText(/^what to change$/i).first();
+  const target = Math.round(await scrollTargetOf(change, 32));
+  await scrollSequence("recs_scroll", await scrollParentOf(change), target, 14);
   await shot("recs-plan", {
-    tryIt: span(tryIt, page.getByText(/^Measure:/).first()),
-    plan: span(page.getByText(/^(change plan|build brief)$/i).first(), copy),
+    parts: section("what to change"),
+    tryIt: section("try it"),
+    nextStep: section("next step"),
+    plan: section("(change plan|build brief)"),
     copy,
   });
   await hover("recs-hover-copy", copy);

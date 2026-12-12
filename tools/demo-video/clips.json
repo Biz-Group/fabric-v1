@@ -1,0 +1,61 @@
+{
+  "_note": "Narration for the two cuts (docs/demo-video-refresh-plan.md). Clip ids are new so the November tour's public/vo stays untouched; voice goes to public/vo2. [tags] are Eleven v4 audio tags, stripped from captions. Visual cues are timed off phrases in these texts, so keep the cue phrases in src/cut/plan.tsx in step when editing.",
+  "clips": [
+    {
+      "id": "t-welcome",
+      "text": "[warm] Welcome to Fabric! [excited] Let me show you how Fabric turns conversations about your work into a picture you can trust, and changes worth making."
+    },
+    {
+      "id": "f-problem",
+      "text": "Every organisation runs on processes that live in people's heads. Documents go stale, and workshops miss the exceptions and the workarounds."
+    },
+    {
+      "id": "s-loop",
+      "text": "Fabric captures how work really happens, in conversation. It works out what everyone agrees on, maps it end to end, and finds the changes worth making. Then you can ask it anything. [thoughtful] And every new interview makes the picture sharper."
+    },
+    {
+      "id": "t-workspace",
+      "text": "This is your workspace. The Process Tree on the left lays out your organisation: functions, departments, and the processes inside them. Press Control K to jump to any process."
+    },
+    {
+      "id": "t-capture",
+      "text": "Every process has its own page. [confident] Hit Start AI interview, and Fabric's voice agent talks you through how the work really gets done. [casual] Or record a voice note, or upload a recording. Each one lands in Contributions, with the audio, a summary, and the full transcript."
+    },
+    {
+      "id": "f-capture",
+      "text": "Fabric starts with a conversation. Its AI interviewer talks each person through how the work really gets done: the steps, the tools, the handoffs, and the exceptions."
+    },
+    {
+      "id": "s-voices",
+      "text": "[thoughtful] Everyone sees part of the process. Fabric lines their accounts up: where people agree, it says so; where they differ, it flags it; and where only one person spoke, it tells you that too. Every point links back to who said it, and it all becomes one overview."
+    },
+    {
+      "id": "s-flow",
+      "text": "Open Process Flow to see every step, decision and handoff as a map, with bottlenecks flagged on the steps. Insights pulls out the findings worth a closer look."
+    },
+    {
+      "id": "s-recs",
+      "text": "[calm] Then, Recommendations: the changes worth making, highest value first. Each one quotes the contributors behind it, word for word, and spells out what changes for people, in your systems, and with AI. [confident] You get a small pilot to try, and a change plan you can copy and share."
+    },
+    {
+      "id": "s-ask",
+      "text": "And when you have a question, just ask. AskFabric answers in plain language from everything your people have said, with a source for every claim."
+    },
+    {
+      "id": "f-assistants",
+      "text": "And Fabric goes where you already work. Connect it to Claude or Copilot Studio, and ask about your processes right there, with the same sources."
+    },
+    {
+      "id": "t-close",
+      "text": "[warm] So that's Fabric. Pick a process you know well, hit Start AI interview, and just talk. [cheerful] We'll take care of the rest!"
+    },
+    {
+      "id": "f-close",
+      "text": "[warm] Fabric. Capture how work really happens, and find the changes worth making. Book a demo at bizfabric.ai."
+    }
+  ],
+  "cuts": {
+    "tour": ["t-welcome", "s-loop", "t-workspace", "t-capture", "s-voices", "s-flow", "s-recs", "s-ask", "t-close"],
+    "film": ["f-problem", "s-loop", "f-capture", "s-voices", "s-flow", "s-recs", "s-ask", "f-assistants", "f-close"]
+  }
+}

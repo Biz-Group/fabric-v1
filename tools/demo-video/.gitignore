@@ -6,3 +6,7 @@ mask-names.json
 # Generated: captures, voiceover, renders
 public/
 out/
+# Real quote phrase -> stand-in pairs for recommendation quotes
+quote-standins.json
+# Sign-in screenshot left by login
+after-login.png
