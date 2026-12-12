@@ -3,7 +3,7 @@
 //
 // The panes are deliberately neutral (names in text, no logos, no imitation of either
 // product's interface). What arrives in them is Fabric's own UI: badges, parts and sources.
-// Example content continues the supplier-invoice story.
+// Example content continues the project handover story.
 import React from "react";
 import { AbsoluteFill } from "remotion";
 import { C, backdrop, card, Cues, fontFamily, label, lerp, prog, withDefaults } from "./theme";
@@ -15,8 +15,8 @@ const DEFAULTS: Cues<K> = { fabric: 0.3, claude: 2.8, copilot: 4.8, sources: 7.2
 
 const SRC = { x: 120, y: 320, w: 480, h: 440 };
 const PANES = [
-  { cue: "claude" as const, name: "Claude", y: 200, question: "What slows down supplier invoices?", Answer: FlowAnswer },
-  { cue: "copilot" as const, name: "Copilot Studio", y: 590, question: "What should we change first?", Answer: RecAnswer },
+  { cue: "claude" as const, name: "Claude", y: 176, question: "What slows down handovers?", Answer: FlowAnswer },
+  { cue: "copilot" as const, name: "Copilot Studio", y: 566, question: "What should we change first?", Answer: RecAnswer },
 ];
 const PANE = { x: 820, w: 980, h: 290 };
 const HOLDS: { icon: IconName; text: string }[] = [
@@ -73,7 +73,7 @@ export const Assistants: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t
           const y1 = SRC.y + SRC.h / 2;
           const x2 = PANE.x;
           const y2 = pane.y + PANE.h / 2;
-          const len = 340;
+          const len = 1;
           return (
             <g key={pane.name}>
               <path
@@ -82,7 +82,7 @@ export const Assistants: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t
                 stroke={C.accent}
                 strokeWidth={3}
                 strokeLinecap="round"
-                strokeDasharray={`${len * p} ${len}`}
+                pathLength={1} strokeDasharray={`${len * p} ${len}`}
                 opacity={0.8}
               />
               <circle cx={x1} cy={y1} r={6} fill={C.surface} stroke={C.accent} strokeWidth={2.5} />
@@ -157,7 +157,7 @@ function FlowAnswer({ chips }: { chips: number }) {
     <Inner>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <Icon name="gitBranch" size={24} color={C.muted} />
-        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>Waiting for approval</div>
+        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>Missing handover documents</div>
         <SourceNumber n={1} on={chips} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
@@ -165,7 +165,7 @@ function FlowAnswer({ chips }: { chips: number }) {
           Bottleneck
         </Pill>
         <Pill tone="neutral" size={19}>
-          Accounts differ: a day to a week
+          Planning has to wait
         </Pill>
       </div>
     </Inner>
@@ -177,7 +177,7 @@ function RecAnswer({ chips }: { chips: number }) {
     <Inner>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <Icon name="lightbulb" size={24} color={C.muted} />
-        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>One route for supplier invoices</div>
+        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>Check handover files when a deal closes</div>
         <SourceNumber n={2} on={chips} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>
@@ -190,9 +190,6 @@ function RecAnswer({ chips }: { chips: number }) {
         <Pill tone="info" size={19}>
           AI
         </Pill>
-        <div style={{ fontSize: 20, color: C.muted, marginLeft: 6 }}>
-          Value <span style={{ color: C.success }}>High</span> · Effort <span style={{ color: C.success }}>Low</span>
-        </div>
       </div>
     </Inner>
   );

@@ -12,4 +12,4 @@ buildSync({
   outfile: "out/gen-captions.cjs",
   logLevel: "warning",
 });
-execFileSync(process.execPath, ["out/gen-captions.cjs"], { stdio: "inherit" });
+execFileSync(process.execPath, ["out/gen-captions.cjs", ...process.argv.slice(2)], { stdio: "inherit" });

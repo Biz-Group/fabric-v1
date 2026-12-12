@@ -3,15 +3,11 @@
   "clips": [
     {
       "id": "t-welcome",
-      "text": "[warm] Welcome to Fabric! [excited] Let me show you how Fabric turns conversations about your work into a picture you can trust, and changes worth making."
+      "text": "[warm] Welcome to Fabric!"
     },
     {
       "id": "f-problem",
       "text": "Every organisation runs on processes that live in people's heads. Documents go stale, and workshops miss the exceptions and the workarounds."
-    },
-    {
-      "id": "s-loop",
-      "text": "Fabric captures how work really happens, in conversation. It works out what everyone agrees on, maps it end to end, and finds the changes worth making. Then you can ask it anything. [thoughtful] And every new interview makes the picture sharper."
     },
     {
       "id": "t-workspace",
@@ -55,7 +51,7 @@
     }
   ],
   "cuts": {
-    "tour": ["t-welcome", "s-loop", "t-workspace", "t-capture", "s-voices", "s-flow", "s-recs", "s-ask", "t-close"],
-    "film": ["f-problem", "s-loop", "f-capture", "s-voices", "s-flow", "s-recs", "s-ask", "f-assistants", "f-close"]
+    "tour": ["t-welcome", "t-workspace", "t-capture", "s-voices", "s-flow", "s-recs", "s-ask", "t-close"],
+    "film": ["f-problem", "f-capture", "s-voices", "s-flow", "s-recs", "s-ask", "f-assistants", "f-close"]
   }
 }

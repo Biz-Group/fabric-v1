@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Fabric · Cut review</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      background: #f5f4f0;
+      color: #12232b;
+      margin: 0;
+      font:
+        16px "Segoe UI",
+        sans-serif;
+    }
+    main {
+      max-width: 1440px;
+      margin: auto;
+      padding: 0 4vw;
+    }
+    header,
+    nav,
+    section,
+    footer,
+    .switch {
+      display: flex;
+      align-items: center;
+    }
+    header {
+      height: 78px;
+      border-bottom: 1px solid #bcbeba;
+      justify-content: space-between;
+    }
+    strong {
+      font: bold 33px "Segoe UI";
+      letter-spacing: -0.07em;
+    }
+    small,
+    time,
+    footer {
+      font:
+        13px Consolas,
+        monospace;
+      letter-spacing: 0.055em;
+    }
+    small {
+      color: #426063;
+      text-transform: uppercase;
+    }
+    nav,
+    footer {
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    nav {
+      margin: 24px 0;
+    }
+    button {
+      font: inherit;
+      color: inherit;
+      border: none;
+      cursor: pointer;
+      padding: 10px 15px;
+      background: none;
+    }
+    button:focus-visible {
+      outline: 3px solid #0872a8;
+    }
+    button:hover {
+      background: #dde5e3;
+    }
+    .switch {
+      background: #e4e5e1;
+      padding: 4px;
+      border-radius: 7px;
+    }
+    .switch button {
+      font-size: 15px;
+      border-radius: 5px;
+      font-weight: 600;
+    }
+    .switch button[aria-pressed="true"] {
+      background: #133a49;
+      color: white;
+    }
+    .switch:last-child button[aria-pressed="true"] {
+      background: white;
+      color: #133a49;
+      box-shadow: 0 1px 4px #142b361f;
+    }
+    section {
+      align-items: start;
+      gap: 3.5vw;
+    }
+    video {
+      display: block;
+      width: 100%;
+      aspect-ratio: 16/9;
+      background: #131b1c;
+      border-radius: 5px;
+      box-shadow: 0 10px 34px #20282b17;
+    }
+    article {
+      flex: 1;
+      min-width: 0;
+    }
+    aside {
+      width: 26%;
+      min-width: 260px;
+    }
+    h1 {
+      font: normal clamp(28px, 2.4vw, 42px)/1.1 Georgia;
+      letter-spacing: -0.04em;
+      margin: 0 0 16px;
+    }
+    p {
+      margin: 0 0 24px;
+      color: #49606a;
+      line-height: 1.55;
+    }
+    #scenes button {
+      width: 100%;
+      display: flex;
+      gap: 16px;
+      align-items: center;
+      text-align: left;
+      border-top: 1px solid #c7cecb;
+      font-weight: 500;
+      padding: 12px 8px;
+    }
+    #scenes button[aria-current="true"] {
+      background: #dfe9e6;
+      color: #00455a;
+      font-weight: 650;
+    }
+    time {
+      color: #3b686a;
+    }
+    footer {
+      margin: 23px 0;
+      color: #49606a;
+    }
+    a {
+      color: #144a5d;
+      text-underline-offset: 4px;
+    }
+    video::cue {
+      background: #07161cde;
+      color: white;
+      font: 500 1em "Segoe UI";
+    }
+    @media (max-width: 910px) {
+      section {
+        display: block;
+      }
+      aside {
+        width: 100%;
+        margin-top: 30px;
+      }
+      button {
+        padding: 10px;
+      }
+      header {
+        height: 62px;
+      }
+      nav {
+        margin: 14px 0;
+      }
+      #scenes {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+      }
+      #scenes button {
+        font-size: 14px;
+        gap: 7px;
+      }
+      h1 {
+        margin-bottom: 10px;
+      }
+      p {
+        margin-bottom: 16px;
+      }
+    }
+  </style>
+  <main>
+    <header><strong>Fabric.</strong><small>Cut review &nbsp; / &nbsp; Dec 2026</small></header>
+    <nav>
+      <div class="switch" aria-label="Video"><button id="film">Marketing film</button><button id="tour">Onboarding tour</button></div>
+      <div class="switch" aria-label="Version"><button id="preview">Preview</button><button id="original">December original</button></div>
+    </nav>
+    <section>
+      <article>
+        <video id="v" controls playsinline preload="metadata"></video>
+        <footer><span id="meta"></span><a id="mp4" download>MP4</a><a id="cc" download>English captions</a></footer>
+      </article>
+      <aside>
+        <h1 id="heading"></h1>
+        <p id="summary"></p>
+        <div id="scenes"></div>
+      </aside>
+    </section>
+  </main>
+  <script>
+    const { subtitles, starts, compare } = REVIEW_DATA;
+    if (!compare) document.getElementById("original").parentElement.style.display = "none";
+    const cuts = {
+      film: {
+        heading: "Project handovers",
+        copy: "Follow a missing contract from the first interview to a cited answer and a proposed check when a deal closes.",
+        times: [
+          ["Opening", "f-problem", 0],
+          ["How Fabric works", null, 10.91],
+          ["AI interview", "f-capture", 27.29],
+          ["Evidence", "s-voices", 39.11],
+          ["Process flow", "s-flow", 57.73],
+          ["Recommendations", "s-recs", 68.92],
+          ["AskFabric", "s-ask", 87.32],
+          ["Claude and Copilot", "f-assistants", 98.5],
+          ["Book a demo", "f-close", 109.17],
+        ],
+      },
+      tour: {
+        heading: "Your first interview",
+        copy: "Find a process, start an interview and see where the recording goes. The preview moves from the welcome straight into the workspace.",
+        times: [
+          ["Welcome", "t-welcome", 0],
+          ["How Fabric works", null, 11.98],
+          ["Find a process", "t-workspace", 28.36],
+          ["Start an interview", "t-capture", 41.24],
+          ["Evidence", "s-voices", 58.44],
+          ["Process flow", "s-flow", 76.96],
+          ["Recommendations", "s-recs", 88.16],
+          ["AskFabric", "s-ask", 106.56],
+          ["Your turn", "t-close", 117.75],
+        ],
+      },
+    };
+    // The third column holds the scene starts from the original December masters.
+    for (const [name, info] of Object.entries(cuts))
+      info.times = info.times.map(([label, id, original]) => [label, id ? starts[name][id] : null, original]);
+    let cut = "film",
+      version = 1,
+      rows,
+      url;
+    const el = (id) => document.getElementById(id),
+      v = el("v"),
+      stamp = (n) => Math.floor(n / 60) + ":" + String(Math.floor(n % 60)).padStart(2, "0");
+    function update() {
+      const pos = rows.findLastIndex((r) => r[version] <= v.currentTime + 0.025);
+      [...el("scenes").children].forEach((b, i) => b.setAttribute("aria-current", i === pos));
+    }
+    function load(which, ver) {
+      const playing = !v.paused,
+        previous = rows?.findLast((r) => r[version] <= v.currentTime + 0.025);
+      const start = which === cut && previous ? (previous[ver] ?? 0) : 0;
+      v.pause();
+      cut = which;
+      version = ver;
+      const info = cuts[cut],
+        preview = ver === 1;
+      for (const id of ["film", "tour", "preview", "original"])
+        el(id).setAttribute("aria-pressed", id === cut || id === (preview ? "preview" : "original"));
+      el("heading").textContent = info.heading;
+      el("summary").textContent = preview
+        ? info.copy
+        : "The original opens with the five stages of Fabric. Switch versions to compare the current scene from its start.";
+      const prefix = preview ? "fabric-" + cut : "../fabric-" + cut + "-master";
+      v.poster = preview ? prefix + ".jpg" : "original-" + cut + ".jpg";
+      v.src = el("mp4").href = prefix + ".mp4";
+      el("cc").href = preview ? prefix + ".en.vtt" : "../cut-" + cut + ".en.vtt";
+      if (url) URL.revokeObjectURL(url);
+      url = URL.createObjectURL(new Blob([subtitles[cut][ver - 1]], { type: "text/vtt" }));
+      const track = document.createElement("track");
+      track.kind = "captions";
+      track.srclang = "en";
+      track.label = "English";
+      track.src = url;
+      track.default = true;
+      v.replaceChildren(track);
+      track.track.mode = "showing";
+      v.onloadedmetadata = () => {
+        el("meta").textContent = "1080p · " + stamp(Math.round(v.duration));
+        if (start > 0) v.currentTime = start;
+        if (playing) v.play();
+      };
+      rows = info.times.filter((r) => r[ver] != null);
+      el("scenes").replaceChildren(
+        ...rows.map((r) => {
+          const b = document.createElement("button");
+          b.innerHTML = "<time>" + stamp(Math.round(r[ver])) + "</time>" + r[0];
+          b.onclick = () => {
+            v.currentTime = r[ver];
+            v.play();
+          };
+          return b;
+        }),
+      );
+      update();
+    }
+    v.ontimeupdate = update;
+    el("film").onclick = () => load("film", version);
+    el("tour").onclick = () => load("tour", version);
+    el("preview").onclick = () => load(cut, 1);
+    el("original").onclick = () => load(cut, 2);
+    load("film", 1);
+  </script>
+</html>

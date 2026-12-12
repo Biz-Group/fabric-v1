@@ -17,6 +17,19 @@ cd tools/demo-video
 npm install
 ```
 
+## Reviewing both cuts locally
+
+With the captures, voice and sound effects in place, run `npm run review` from
+`tools/demo-video`. Open `out/review/index.html` in Chrome. The page includes chapter
+shortcuts, captions and both MP4s. The command refreshes the voice index, renders
+both cuts and normalises audio to −16 LUFS. It writes the previews under
+`out/review/` and leaves the app and the original masters alone.
+
+The version switch appears when the original December masters, captions and poster
+times from commit `4e66542` are still in `out/`. Switching versions restarts the
+corresponding scene. Run review before standard render or cut-info commands if you
+want this comparison, since those commands reuse the original filenames.
+
 ## Regenerating
 
 1. **Sign in.** Run `npm run login`. It opens Chrome on `biz-group.bizfabric.ai`. Sign
@@ -60,7 +73,7 @@ npm install
    `@remotion/sfx`) into `public/sfx/`. It also synthesises three soft key taps
    (`key1`–`key3.wav`) for keystrokes, since `@remotion/sfx` has no keyboard sound. The new
    cuts use those for typing; mouse clicks keep the click.
-6. **Preview.** Run `npm run studio` to scrub the timeline.
+6. **Preview.** Run `npm run studio` to scrub the timeline or `npm run review` for local MP4s.
 7. **Render.** Run `npm run render:tour` and `npm run render:film`. They write
    `out/fabric-tour-master.mp4` and `out/fabric-film-master.mp4`.
    - Don't run `npm run render` or `npm run finish` yet. They still build and publish the
@@ -69,8 +82,8 @@ npm install
 
 ## When the UI changes
 
-All visual cues in `src/Demo.tsx` are timed off spoken words through `w(scene, phrase)`,
-so editing the script re-times the video automatically.
+The cuts in `src/cut/plan.tsx` use spoken phrases as timing cues. After a script edit,
+run `npm run vo-index` and check the cues with `npm run cut-info`.
 
 Cursor targets, highlights, and zooms use element boxes in 1920×1080 CSS pixels. They
 all come from `public/cap/manifest.json`, which `capture.mjs` measures from the live DOM.
@@ -84,19 +97,20 @@ Some scenes are drawn rather than captured. They live in `src/explainers/`:
 | File | Scene |
 |---|---|
 | `Problem.tsx` | The problem (marketing film only) |
-| `Loop.tsx` | How Fabric works, as a loop |
+| `Interview.tsx` | Example interview about missing handover files (marketing film only) |
+| `Loop.tsx` | How Fabric works (Studio only) |
 | `Voices.tsx` | Many voices, one picture |
 | `Lanes.tsx` | People, systems and AI |
 | `Assistants.tsx` | Fabric in Claude and Copilot Studio (marketing film only) |
 
-Each one takes its local time `t` and a set of named cues. Every cue has a placeholder default; inside the cuts, each cue is the moment its phrase is spoken.
+Each one takes its local time `t`. Some also take named cues. The scene plan aligns the explainers with the narration.
 
 - **Preview:** they show in the Studio under *Explainers*. Watchable renders are in `out/explainers/`.
 - **Render one:**
   ```sh
   npx remotion render src/index.ts Explainer-Loop out/explainers/Loop.mp4
   ```
-- **Content:** the contributors are fictional initials, and the example (supplier invoices) is generic. Explainers never show real names or tenant content.
+- **Content:** the contributors are fictional initials, and the handover interview is illustrative. Explainers never show real names or tenant content.
 - **Look:** explainers draw like the app, not the old brand proposal. Colours come from `src/app/globals.css`, along with Inter and lucide icons. Shared pieces live in `theme.ts` and `ui.tsx`:
   - white bordered cards on a slightly darker neutral canvas;
   - the workspace accent seen in the captures (Biz Group navy);
@@ -116,11 +130,12 @@ narration with December screens. To rebuild it, restore `public/` from the backu
 
 | Composition | What it is | Clip order |
 |---|---|---|
-| `Tour` | In-app tour, 2:09 voiced | `clips.json` → `cuts.tour` |
-| `Film` | Marketing film, 2:02 voiced | `clips.json` → `cuts.film` |
+| `Tour` | In-app tour, 1:44 voiced | `clips.json` → `cuts.tour` |
+| `Film` | Marketing film, 1:46 voiced | `clips.json` → `cuts.film` |
 
 - **Narration:** `clips.json`. Clip ids are new, and voice goes to `public/vo2`.
 - **Timing:** `src/cut/timeline.ts` reads `public/vo2/index.json`, which `vo-index.mjs` writes.
+  - The tour uses just “Welcome to Fabric!” from the December recording. The index trims the audio timing and captions together.
   - A clip that hasn't been voiced gets a placeholder alignment at the November narrator's speaking rate.
   - The cut then plays silently, with the narration shown on screen as *Voice pending*.
   - Rerun `npm run vo-index` after editing `clips.json`.
@@ -137,7 +152,7 @@ narration with December screens. To rebuild it, restore `public/` from the backu
 
 **What the cuts show.** Everything comes from the December recapture:
 - Recommendations: PM Flow's first recommendation, with stand-in quotes.
-- AskFabric: one question on PM Flow, with its reading steps compressed to about a second and a half.
+- AskFabric: one question on PM Flow, with a close-up of the answer and its first citation before the Sources list.
 
 ## Notes
 

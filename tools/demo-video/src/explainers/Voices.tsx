@@ -16,15 +16,15 @@ export const VOICES_SECONDS = 16;
 const DEFAULTS: Cues<K> = { speak: 0.4, agree: 4, differ: 6.8, single: 9.4, links: 11.6, overview: 13.8 };
 
 const PEOPLE = [
-  { initials: "AK", said: "Everything lands in the finance inbox first." },
-  { initials: "RM", said: "Invoices come into the shared inbox, then I log them." },
-  { initials: "JS", said: "From the inbox, approval usually takes a day." },
-  { initials: "NL", said: "Approval can take a week. Over budget, the director signs." },
+  { initials: "AK", said: "Sales sends me the handover pack." },
+  { initials: "RM", said: "I check the pack from sales before I start." },
+  { initials: "JS", said: "Sales sends the pack. I start the same day." },
+  { initials: "NL", said: "I wait days for missing files. I chase the signed contract." },
 ];
 const P_X = 110;
 const P_W = 640;
 const P_H = 124;
-const pTop = (i: number) => 196 + i * 178;
+const pTop = (i: number) => 155 + i * 178;
 const pMidY = (i: number) => pTop(i) + P_H / 2;
 
 type Finding = {
@@ -36,12 +36,12 @@ type Finding = {
   body?: string;
 };
 const FINDINGS: Finding[] = [
-  { cue: "agree", text: "Invoices arrive in the shared finance inbox", badge: "Corroborated · 3 contributors", tone: "success", from: [0, 1, 2] },
-  { cue: "differ", text: "How long approval takes", badge: "Accounts differ", tone: "warning", from: [2, 3], body: "One account says about a day; another, up to a week." },
-  { cue: "single", text: "Over-budget invoices need the director's sign-off", badge: "Single source", tone: "neutral", from: [3] },
+  { cue: "agree", text: "Sales sends the handover pack", badge: "Corroborated · 3 contributors", tone: "success", from: [0, 1, 2] },
+  { cue: "differ", text: "When planning can start", badge: "Accounts differ", tone: "warning", from: [2, 3], body: "The same day for one PM, days later for another." },
+  { cue: "single", text: "A PM follows up for the signed contract", badge: "Single source", tone: "neutral", from: [3] },
 ];
 
-const CARD = { x: 880, y: 156, w: 930, h: 768 };
+const CARD = { x: 880, y: 115, w: 930, h: 768 };
 const ROW_TOP = [146, 352, 594]; // inside the card
 const ROW_H = [190, 226, 150];
 const rowMidY = (i: number) => CARD.y + ROW_TOP[i] + 40;
@@ -68,7 +68,7 @@ export const Voices: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cu
               const x2 = CARD.x;
               const y2 = rowMidY(fi);
               const mx = (x1 + x2) / 2;
-              const len = 300;
+              const len = 1;
               return (
                 <g key={`${fi}-${pi}`}>
                   <path
@@ -77,7 +77,7 @@ export const Voices: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cu
                     stroke={C.accent}
                     strokeWidth={3 + linkPulse * 1.5}
                     strokeLinecap="round"
-                    strokeDasharray={`${len * p} ${len}`}
+                    pathLength={1} strokeDasharray={`${len * p} ${len}`}
                     opacity={0.75 + linkPulse * 0.25}
                   />
                   <circle cx={x1} cy={y1} r={6} fill={C.surface} stroke={C.accent} strokeWidth={2.5} opacity={p} />
@@ -103,8 +103,8 @@ export const Voices: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cu
           padding: "34px 40px",
         }}
       >
-        <div style={{ ...label, fontSize: 18 }}>Overview · Evidence alignment</div>
-        <div style={{ fontSize: 38, fontWeight: 600, color: C.fg, marginTop: 8, letterSpacing: "-0.01em" }}>Supplier invoices</div>
+        <div style={{ ...label, fontSize: 18 }}>Illustrative example · Evidence alignment</div>
+        <div style={{ fontSize: 38, fontWeight: 600, color: C.fg, marginTop: 8, letterSpacing: "-0.01em" }}>Project handovers</div>
         {FINDINGS.map((f, i) => (
           <Row key={i} i={i} t={t} f={f} at={q[f.cue]} />
         ))}

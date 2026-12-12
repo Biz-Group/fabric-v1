@@ -13,7 +13,8 @@ const Rings: React.FC<{ t: number }> = ({ t }) => (
         cy={540}
         r={180 + i * 95 + ((t * 18) % 95)}
         fill="none"
-        stroke={i % 3 === 0 ? "rgba(1,69,116,0.16)" : "rgba(10,10,10,0.07)"}
+        stroke={(i - Math.floor(t * 18 / 95)) % 3 === 0 ? "rgba(1,69,116,0.16)" : "rgba(10,10,10,0.07)"}
+        opacity={Math.min(1, (i * 95 + ((t * 18) % 95)) / 95)}
         strokeWidth={2}
       />
     ))}

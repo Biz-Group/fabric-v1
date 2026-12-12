@@ -61,7 +61,18 @@ export function buildIndex() {
     let real = null;
     if (fs.existsSync(mp3) && fs.existsSync(json)) {
       const a = JSON.parse(fs.readFileSync(json, "utf8"));
-      if (a.characters.join("") === c.text) {
+      const recorded = a.characters.join("");
+      // Reuse the first sentence of the December welcome. End in the pause
+      // before the second direction, and keep captions on the same edit.
+      if (c.id === "t-welcome" && c.text === "[warm] Welcome to Fabric!" && recorded.startsWith(c.text + " [excited]")) {
+        const n = c.text.length;
+        const alignment = {
+          characters: a.characters.slice(0, n),
+          character_start_times_seconds: a.character_start_times_seconds.slice(0, n),
+          character_end_times_seconds: a.character_end_times_seconds.slice(0, n),
+        };
+        real = { alignment, duration: alignment.character_end_times_seconds.at(-1) + 0.06 };
+      } else if (recorded === c.text) {
         const duration = Number(
           execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", mp3]).toString().trim(),
         );

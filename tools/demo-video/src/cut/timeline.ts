@@ -32,12 +32,11 @@ function localW(id: string, phrase: string, edge: "start" | "end" = "start"): nu
 
 // Per-scene pacing. lead: silence before the voice. tail: a held beat after it. hold: the
 // earliest the scene may end, in seconds after the voice starts, so an explainer's run-out
-// (Loop's last turn, Voices' hand-off into the app) is never cut by the next scene.
+// (such as Voices' hand-off into the app) is never cut by the next scene.
 type Rule = { lead?: number; tail?: number; hold?: (lw: LocalW) => number };
 const RULES: Record<string, Rule> = {
-  "t-welcome": { lead: 1.2, tail: 1.4 },
+  "t-welcome": { lead: 0.45, tail: 0.55 },
   "f-problem": { lead: 0.8, hold: (lw) => lw("the exceptions") + 2.6 },
-  "s-loop": { lead: 0.6, hold: (lw) => lw("every new interview") + 2.8 },
   // App scenes that follow an explainer leave time for the window to rise in.
   "t-workspace": { lead: 0.6 },
   "f-capture": { lead: 0.6 },
@@ -45,13 +44,13 @@ const RULES: Record<string, Rule> = {
   // evidence column holds under a focus for 2.2 s.
   "s-voices": { hold: (lw) => lw("it all becomes") + 1.5 + 0.6 + 2.2 },
   // The answer's sources hold in focus after the last word.
-  "s-ask": { hold: (lw) => lw("every claim", "end") + 2.0 },
+  "s-ask": { hold: (lw) => lw("every claim", "end") + 3.25 },
   "f-assistants": { hold: (lw) => lw("same sources") + 2.6 },
   "f-close": { lead: 0.8 },
 };
 const GAP = 0.55;
 /** The end card's hold after the last scene. */
-const END_HOLD: Record<CutId, number> = { tour: 3.2, film: 3.4 };
+const END_HOLD: Record<CutId, number> = { tour: 2.4, film: 2.4 };
 
 export type Timeline = {
   cut: CutId;
@@ -125,7 +124,8 @@ export function captionCues(tl: Timeline, maxWords = 14) {
     };
     for (const word of words) {
       group.push(word);
-      if (/[.!?:]$/.test(word.text) || (group.length >= 4 && /,$/.test(word.text)) || group.length >= maxWords) flush();
+      const action = id === "t-capture" && word.text === "interview,";
+      if (action || /[.!?:;]$/.test(word.text) || (group.length >= 5 && /,$/.test(word.text)) || group.length >= maxWords) flush();
     }
     flush();
   }

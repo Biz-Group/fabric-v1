@@ -214,7 +214,7 @@ const Keycaps: React.FC<{ p: Plan; t: number }> = ({ p, t }) => {
     boxShadow: SHADOW,
   };
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 830, display: "flex", justifyContent: "center", gap: 14, opacity: o, transform: `translateY(${(1 - o) * 16}px)` }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 730, display: "flex", justifyContent: "center", gap: 14, opacity: o, transform: `translateY(${(1 - o) * 16}px)` }}>
       <span style={cap}>Ctrl</span>
       <span style={{ ...cap, background: "transparent", border: "none", boxShadow: "none", padding: "14px 0" }}>+</span>
       <span style={cap}>K</span>
@@ -229,7 +229,7 @@ const ChapterBar: React.FC<{ p: Plan; t: number }> = ({ p, t }) => {
   if (o <= 0) return null;
   const active = p.chapters.findLastIndex((c) => c.at <= t);
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, bottom: 22, display: "flex", justifyContent: "center", opacity: o }}>
+    <div style={{ position: "absolute", left: 0, right: 0, top: 26, display: "flex", justifyContent: "center", opacity: o }}>
       <div style={{ display: "flex", gap: 4, padding: 5, borderRadius: 999, background: "rgba(255,255,255,0.94)", border: `1.5px solid ${C.border}`, boxShadow: SHADOW }}>
         {p.chapters.map((c, i) => (
           <div
@@ -237,7 +237,7 @@ const ChapterBar: React.FC<{ p: Plan; t: number }> = ({ p, t }) => {
             style={{
               padding: "6px 14px",
               borderRadius: 999,
-              fontSize: 15,
+              fontSize: 21,
               fontWeight: i === active ? 600 : 500,
               color: i === active ? "#fff" : i < active ? C.fg : C.muted,
               background: i === active ? C.accent : "transparent",
@@ -347,7 +347,7 @@ export const Cut: React.FC<{ cut: CutId }> = ({ cut }) => {
         .map((id) => {
           const s = p.tl.scenes[id];
           return (
-            <Sequence key={id} from={Math.round(s.vo * FPS)} durationInFrames={Math.ceil((s.dur + 0.3) * FPS)}>
+            <Sequence key={id} from={Math.round(s.vo * FPS)} durationInFrames={Math.ceil(s.dur * FPS)}>
               <Html5Audio src={staticFile(`vo2/${id}.mp3`)} />
             </Sequence>
           );

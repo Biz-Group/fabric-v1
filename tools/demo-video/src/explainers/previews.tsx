@@ -3,6 +3,7 @@
 import React from "react";
 import { AbsoluteFill, Composition, Folder, Img, staticFile, useCurrentFrame } from "remotion";
 import { Assistants, ASSISTANTS_SECONDS } from "./Assistants";
+import { Interview } from "./Interview";
 import { Lanes, LANES_SECONDS } from "./Lanes";
 import { Loop, LOOP_SECONDS } from "./Loop";
 import { Problem, PROBLEM_SECONDS } from "./Problem";
@@ -12,6 +13,7 @@ const FPS = 30;
 
 const scenes: { id: string; seconds: number; C: React.FC<{ t: number }> }[] = [
   { id: "Problem", seconds: PROBLEM_SECONDS, C: Problem },
+  { id: "Interview", seconds: 6, C: Interview },
   { id: "Loop", seconds: LOOP_SECONDS, C: Loop },
   { id: "Voices", seconds: VOICES_SECONDS, C: Voices },
   { id: "Lanes", seconds: LANES_SECONDS, C: Lanes },

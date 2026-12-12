@@ -13,6 +13,8 @@
     "render": "remotion render src/index.ts FabricDemo out/fabric-demo-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k",
     "finish": "node finish.mjs",
     "vo-index": "node vo-index.mjs",
+    "review": "npm run vo-index && npm run review:render && node review.mjs",
+    "review:render": "remotion render src/index.ts Tour out/review/tour-raw.mp4 --codec=h264 --crf=16 --audio-bitrate=192k && remotion render src/index.ts Film out/review/film-raw.mp4 --codec=h264 --crf=16 --audio-bitrate=192k",
     "cut-info": "node cut-info.mjs",
     "render:tour": "remotion render src/index.ts Tour out/fabric-tour-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k",
     "render:film": "remotion render src/index.ts Film out/fabric-film-master.mp4 --codec=h264 --crf=16 --audio-bitrate=192k"
