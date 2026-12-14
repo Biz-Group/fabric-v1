@@ -84,31 +84,37 @@ export function ChatGPTSteps({ workspaceUrl, intro }: { workspaceUrl: string | n
           <StepHint>It connects to this workspace only. Each Fabric workspace needs its own plugin in ChatGPT.</StepHint>
         </Step>
         <Step n={2} title="Add it to ChatGPT as a custom MCP server">
-          <MenuPath label="In ChatGPT:" items={["Plugins", "+", "Add custom MCP server"]} />
+          <MenuPath label="In ChatGPT:" items={["Plugins", "Add", "Add custom MCP server"]} />
           <StepHint>
-            Name it <span className="font-medium text-foreground">Fabric</span>, paste the URL and choose OAuth for
-            authentication. Confirm the warning, then select Create as a plugin. On Enterprise and Edu, a ChatGPT admin may
-            first need to give your role the Create plugins with MCPs permission.
+            Set Name to <span className="font-medium text-foreground">Fabric</span> and paste the URL into Server URL.
+            Leave Authentication on OAuth and leave the Advanced OAuth settings as they are: ChatGPT fills them in from
+            Fabric. Tick I understand and want to continue, then select Create as a plugin. On Enterprise and Edu, a ChatGPT
+            admin may first need to give your role the Create plugins with MCPs permission.
           </StepHint>
         </Step>
         <Step n={3} title="Sign in with your Fabric account">
-          <StepHint>ChatGPT opens Fabric&rsquo;s sign-in page. Use the account you use for this workspace.</StepHint>
+          <StepHint>
+            ChatGPT opens Fabric&rsquo;s sign-in in a pop-up window, so allow pop-ups for chatgpt.com if your browser blocks
+            it. If no sign-in appears, select Connect on Fabric&rsquo;s plugin page. Use the account you use for this
+            workspace.
+          </StepHint>
         </Step>
         <Step n={4} title="Publish it to your ChatGPT workspace">
+          <MenuPath label="On Fabric's plugin page:" items={["Settings", "Publish to workspace"]} />
           <StepHint>
-            New plugins start private. A ChatGPT admin or owner publishes Fabric so members can use it. Each member signs in
-            with their own Fabric account the first time.
+            New plugins start private to you. A ChatGPT admin or owner publishes Fabric so members can use it. Each member
+            signs in with their own Fabric account the first time.
           </StepHint>
         </Step>
         <Step n={5} title="Ask about your organisation">
           <MenuPath label="In a chat:" items={["@", "Fabric"]} />
-          <StepHint>Then try:</StepHint>
+          <StepHint>Or select Try in chat on Fabric&rsquo;s plugin page. Then try:</StepHint>
           <Values>
             <ValueRow label="Example question" value={EXAMPLE_QUESTION} />
           </Values>
           <StepHint>
             ChatGPT keeps its own copy of Fabric&rsquo;s tool list. After you change what assistants can read, or when Fabric
-            adds new tools, refresh Fabric in ChatGPT&rsquo;s plugin settings.
+            adds new tools, open Fabric&rsquo;s plugin page and select Settings, then Refresh tools.
           </StepHint>
         </Step>
       </Steps>

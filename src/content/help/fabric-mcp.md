@@ -32,7 +32,7 @@ Open the **?** menu and choose **Connect AI assistants** for step-by-step guides
 
 In Claude, go to **Customize**, then **Connectors**, then **Add custom connector**. Name it Fabric, paste the URL, and sign in with your Fabric account. In a chat, select **+**, then **Connectors**, and switch Fabric on. On Claude Team and Enterprise, an owner may need to add it first.
 
-ChatGPT needs Business, Enterprise or Edu, on the web. A ChatGPT admin adds Fabric once under **Plugins**, then **+**, then **Add custom MCP server**, choosing OAuth, and publishes it to their workspace. Members type **@** in a chat, choose Fabric, and sign in the first time. After changing what assistants can read, refresh Fabric in ChatGPT.
+ChatGPT needs Business, Enterprise or Edu, on the web. A ChatGPT admin adds Fabric once under **Plugins**, then **Add**, then **Add custom MCP server**, leaving Authentication on OAuth, and publishes it with **Settings**, then **Publish to workspace**. Members type **@** in a chat, choose Fabric, and sign in the first time. After changing what assistants can read, use the plugin's **Settings**, then **Refresh tools**.
 
 Microsoft Copilot Studio is set up once per agent by an agent maker and a Fabric admin, from the **MCP** page. Sign-in fails until Copilot Studio's callback URL is pasted back into Fabric. Microsoft 365 Copilot in Teams and Office is coming later.
 
