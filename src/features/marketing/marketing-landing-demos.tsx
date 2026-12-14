@@ -925,14 +925,13 @@ export function RecommendationsPreview() {
   );
 }
 
-const TOUR_VIDEO_SRC = "/demo/fabric-tour.mp4";
-const TOUR_POSTER_SRC = "/demo/fabric-tour-poster.jpg";
-const TOUR_CAPTIONS_SRC = "/demo/fabric-tour.en.vtt";
+const FILM_VIDEO_SRC = "/demo/fabric-film.mp4";
+const FILM_POSTER_SRC = "/demo/fabric-film-poster.jpg";
+const FILM_CAPTIONS_SRC = "/demo/fabric-film.en.vtt";
 
 /**
- * The captioned product tour onboarding also uses (tools/demo-video). The file
- * is faststart, and `preload="none"` means nothing downloads until the dialog
- * opens, so its size doesn't weigh on the landing page.
+ * The marketing film has its own captions and poster. Keep the video inside
+ * the dialog so the landing page only loads it when the viewer opens it.
  */
 export function TourVideoDialog() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -964,8 +963,8 @@ export function TourVideoDialog() {
             </div>
             <video
               className={styles.tourVideo}
-              src={TOUR_VIDEO_SRC}
-              poster={TOUR_POSTER_SRC}
+              src={FILM_VIDEO_SRC}
+              poster={FILM_POSTER_SRC}
               controls
               autoPlay
               playsInline
@@ -973,7 +972,7 @@ export function TourVideoDialog() {
             >
               <track
                 kind="captions"
-                src={TOUR_CAPTIONS_SRC}
+                src={FILM_CAPTIONS_SRC}
                 srcLang="en"
                 label="English"
                 default

@@ -44,13 +44,13 @@ const RULES: Record<string, Rule> = {
   // evidence column holds under a focus for 2.2 s.
   "s-voices": { hold: (lw) => lw("it all becomes") + 1.5 + 0.6 + 2.2 },
   // The answer's sources hold in focus after the last word.
-  "s-ask": { hold: (lw) => lw("every claim", "end") + 3.25 },
-  "f-assistants": { hold: (lw) => lw("same sources") + 2.6 },
+  "s-ask": { hold: (lw) => lw("every claim", "end") + 2.45 },
+  "f-assistants": { hold: (lw) => lw("same sources") + 2.12 },
   "f-close": { lead: 0.8 },
 };
 const GAP = 0.55;
 /** The end card's hold after the last scene. */
-const END_HOLD: Record<CutId, number> = { tour: 2.4, film: 2.4 };
+const END_HOLD: Record<CutId, number> = { tour: 1.83, film: 2.4 };
 
 export type Timeline = {
   cut: CutId;
@@ -124,7 +124,7 @@ export function captionCues(tl: Timeline, maxWords = 14) {
     };
     for (const word of words) {
       group.push(word);
-      const action = id === "t-capture" && word.text === "interview,";
+      const action = (id === "t-capture" && word.text === "interview,") || (id === "s-ask" && word.text === "language");
       if (action || /[.!?:;]$/.test(word.text) || (group.length >= 5 && /,$/.test(word.text)) || group.length >= maxWords) flush();
     }
     flush();

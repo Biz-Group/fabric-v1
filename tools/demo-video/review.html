@@ -185,7 +185,7 @@
     }
   </style>
   <main>
-    <header><strong>Fabric.</strong><small>Cut review &nbsp; / &nbsp; Dec 2026</small></header>
+    <header><strong>Fabric.</strong><small>Cut review</small></header>
     <nav>
       <div class="switch" aria-label="Video"><button id="film">Marketing film</button><button id="tour">Onboarding tour</button></div>
       <div class="switch" aria-label="Version"><button id="preview">Preview</button><button id="original">December original</button></div>
@@ -223,7 +223,7 @@
       },
       tour: {
         heading: "Your first interview",
-        copy: "Find a process, start an interview and see where the recording goes. The preview moves from the welcome straight into the workspace.",
+        copy: "Find a process, start an interview and see where the recording goes.",
         times: [
           ["Welcome", "t-welcome", 0],
           ["How Fabric works", null, 11.98],
@@ -266,10 +266,10 @@
       el("summary").textContent = preview
         ? info.copy
         : "The original opens with the five stages of Fabric. Switch versions to compare the current scene from its start.";
-      const prefix = preview ? "fabric-" + cut : "../fabric-" + cut + "-master";
+      const prefix = preview ? "fabric-" + cut : "../previous/fabric-" + cut + "-master";
       v.poster = preview ? prefix + ".jpg" : "original-" + cut + ".jpg";
       v.src = el("mp4").href = prefix + ".mp4";
-      el("cc").href = preview ? prefix + ".en.vtt" : "../cut-" + cut + ".en.vtt";
+      el("cc").href = preview ? prefix + ".en.vtt" : "../previous/cut-" + cut + ".en.vtt";
       if (url) URL.revokeObjectURL(url);
       url = URL.createObjectURL(new Blob([subtitles[cut][ver - 1]], { type: "text/vtt" }));
       const track = document.createElement("track");

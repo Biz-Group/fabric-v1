@@ -3,7 +3,7 @@
 // a canvas-coloured scrim so the captured page shows faintly behind it.
 //
 // Part tones match the app's recommendation list: People in success green, Systems and AI in
-// info blue. By default the example continues the supplier-invoice story from Voices. Over a
+// info blue. The standalone example uses supplier invoices. Over a
 // real recommendation, pass its own title and parts, so the overlay never contradicts the page
 // behind it.
 import React from "react";
@@ -65,28 +65,29 @@ export const Lanes: React.FC<{
       </div>
       {shown.map((kind, i) => {
         const s = STYLE[kind];
-        const p = prog(t, q[kind], 0.6);
+        const p = prog(t, q[kind], 0.46);
         // Cards start stacked in the middle as one and slide out to their columns.
-        const x = lerp(960 - LANE_W / 2, 960 - total / 2 + i * (LANE_W + GAP), p);
+        const x = 960 - total / 2 + i * (LANE_W + GAP);
         return (
           <div
             key={kind}
             style={{
               position: "absolute",
               left: x,
-              top: 440 + (1 - p) * 12,
+              top: 440 + (1 - p) * 38,
               width: LANE_W,
               height: 236,
               ...card,
               padding: "30px 34px",
+              borderTop: "6px solid " + (kind === "people" ? C.success : kind === "systems" ? C.info : C.handoff),
               opacity: vis * Math.min(1, p * 2),
               transform: `translateY(${settle * 30}px) scale(${lerp(0.96, 1, p)})`,
             }}
           >
-            <Pill tone={s.tone} icon={s.icon} size={22}>
+            <Pill tone={s.tone} icon={s.icon} size={25}>
               {s.label}
             </Pill>
-            <div style={{ fontSize: 32, lineHeight: 1.3, color: C.fg, marginTop: 24, fontWeight: 500 }}>{parts[kind]}</div>
+            <div style={{ fontSize: 35, lineHeight: 1.3, color: C.fg, marginTop: 24, fontWeight: 500 }}>{parts[kind]}</div>
           </div>
         );
       })}

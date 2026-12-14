@@ -1,12 +1,13 @@
 // Renders either cut from its plan: the captured app on a camera, cursor and focus, with the
-// explainers, title cards and stand-ins drawn over it. Generalised from Demo.tsx (the November
-// tour, left untouched) and restyled to the app's own tokens.
+// explainers, title cards and stand-ins drawn over it.
 import React from "react";
 import { AbsoluteFill, Html5Audio, Img, Sequence, spring, staticFile, useCurrentFrame } from "remotion";
 import { C, SHADOW, backdrop, clamp01, ease, fontFamily, glide } from "../explainers/theme";
 import { Cam, CLICK, Cur, getPlan, Hl, Plan, Screen, SEQUENCES } from "./plan";
 import { CutId, FPS, spoken } from "./timeline";
 
+// Match the narration levels across recording sessions (dB).
+const voiceGainDb: Record<string, number> = { "t-welcome": -1.3, "t-capture": -1.6, "t-close": -2.35, "s-recs": -0.4 };
 const BASE = 0.9; // app window scale when the camera is at rest
 const NAVY = (a: number) => `rgba(1,69,116,${a})`;
 const INK = (a: number) => `rgba(10,10,10,${a})`;
@@ -68,7 +69,7 @@ const AppScreen: React.FC<{ screens: Screen[]; t: number }> = ({ screens, t }) =
     const pr = ease(clamp01((t - s.at) / (s.dur ?? 1)));
     return frames[Math.round(pr * (frames.length - 1))];
   };
-  const fade = idx < 0 ? 1 : clamp01((t - layers[1].at) / (layers[1].seq ? 0.12 : 0.22));
+  const fade = idx < 0 ? 1 : clamp01((t - layers[1].at) / (layers[1].seq ? 0.09 : 0.115));
   return (
     <>
       {layers.map((s, i) => (
@@ -214,7 +215,19 @@ const Keycaps: React.FC<{ p: Plan; t: number }> = ({ p, t }) => {
     boxShadow: SHADOW,
   };
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 730, display: "flex", justifyContent: "center", gap: 14, opacity: o, transform: `translateY(${(1 - o) * 16}px)` }}>
+    <div
+      style={{
+        position: "absolute",
+        left: 0,
+        right: 0,
+        top: 730,
+        display: "flex",
+        justifyContent: "center",
+        gap: 14,
+        opacity: o,
+        transform: `translateY(${(1 - o) * 16}px)`,
+      }}
+    >
       <span style={cap}>Ctrl</span>
       <span style={{ ...cap, background: "transparent", border: "none", boxShadow: "none", padding: "14px 0" }}>+</span>
       <span style={cap}>K</span>
@@ -228,25 +241,30 @@ const ChapterBar: React.FC<{ p: Plan; t: number }> = ({ p, t }) => {
   const o = Math.min(clamp01((t - p.appAt - 0.4) / 0.4), clamp01((p.chromeTo - t) / 0.4)) * (1 - covered);
   if (o <= 0) return null;
   const active = p.chapters.findLastIndex((c) => c.at <= t);
+  if (active < 0) return null;
   return (
-    <div style={{ position: "absolute", left: 0, right: 0, top: 26, display: "flex", justifyContent: "center", opacity: o }}>
-      <div style={{ display: "flex", gap: 4, padding: 5, borderRadius: 999, background: "rgba(255,255,255,0.94)", border: `1.5px solid ${C.border}`, boxShadow: SHADOW }}>
-        {p.chapters.map((c, i) => (
-          <div
-            key={c.label}
-            style={{
-              padding: "6px 14px",
-              borderRadius: 999,
-              fontSize: 21,
-              fontWeight: i === active ? 600 : 500,
-              color: i === active ? "#fff" : i < active ? C.fg : C.muted,
-              background: i === active ? C.accent : "transparent",
-            }}
-          >
-            {c.label}
-          </div>
-        ))}
-      </div>
+    <div
+      style={{
+        position: "absolute",
+        left: 30,
+        top: 19,
+        opacity: o,
+        background: "#102e42",
+        borderRadius: 14,
+        color: "white",
+        fontSize: 27,
+        fontWeight: 600,
+        padding: "14px 24px",
+        boxShadow: SHADOW,
+        display: "flex",
+        gap: 18,
+        alignItems: "center",
+      }}
+    >
+      <span style={{ color: "#b9d9e9", fontSize: 21, fontVariantNumeric: "tabular-nums" }}>
+        {active + 1} / {p.chapters.length}
+      </span>
+      {p.chapters[active].label}
     </div>
   );
 };
@@ -297,7 +315,16 @@ const Stage: React.FC<{ p: Plan; t: number; spans: number[][] }> = ({ p, t, span
         opacity: v.appIn,
       }}
     >
-      <div style={{ position: "absolute", inset: 0, borderRadius: 18, overflow: "hidden", background: "#fff", boxShadow: `0 40px 90px ${INK(0.2)}, 0 0 0 1px ${INK(0.08)}` }}>
+      <div
+        style={{
+          position: "absolute",
+          inset: 0,
+          borderRadius: 18,
+          overflow: "hidden",
+          background: "#fff",
+          boxShadow: `0 40px 90px ${INK(0.2)}, 0 0 0 1px ${INK(0.08)}`,
+        }}
+      >
         <div style={{ position: "absolute", inset: 0, filter: depth > 0 ? `blur(${3.5 * depth}px)` : undefined }}>
           <AppScreen screens={p.screens} t={t} />
         </div>
@@ -319,12 +346,12 @@ export const Cut: React.FC<{ cut: CutId }> = ({ cut }) => {
   // turn, from sfx.mjs), and a breath of air on the larger camera moves only.
   const sfx = React.useMemo(
     () => [
-      ...p.cursor.filter((c) => c.click).map((c) => ({ at: c.at + (c.dur ?? CLICK), src: "sfx/click.wav", volume: 0.3 })),
-      ...p.keys.map((at, i) => ({ at, src: `sfx/key${(i % 3) + 1}.wav`, volume: 0.32 + 0.04 * ((i * 7) % 3) })),
+      ...p.cursor.filter((c) => c.click).map((c) => ({ at: c.at + (c.dur ?? CLICK), src: "sfx/click.wav", volume: 0.145 })),
+      ...p.keys.map((at, i) => ({ at, src: `sfx/key${(i % 3) + 1}.wav`, volume: 0.43 + 0.04 * ((i * 7) % 3) })),
       ...p.cams
         .filter((c, i) => i > 0 && (c.dur ?? 1) > 0.1 && Math.log(c.s / p.cams[i - 1].s) > 0.3)
         .filter((c, i, list) => i === 0 || c.at - list[i - 1].at > 2.5)
-        .map((c) => ({ at: c.at, src: "sfx/whoosh.wav", volume: 0.08 })),
+        .map((c) => ({ at: c.at, src: "sfx/whoosh.wav", volume: 0.045 })),
     ],
     [p],
   );
@@ -348,7 +375,7 @@ export const Cut: React.FC<{ cut: CutId }> = ({ cut }) => {
           const s = p.tl.scenes[id];
           return (
             <Sequence key={id} from={Math.round(s.vo * FPS)} durationInFrames={Math.ceil(s.dur * FPS)}>
-              <Html5Audio src={staticFile(`vo2/${id}.mp3`)} />
+              <Html5Audio volume={Math.pow(10, (voiceGainDb[id] ?? 0) / 20)} src={staticFile(`vo2/${id}.mp3`)} />
             </Sequence>
           );
         })}

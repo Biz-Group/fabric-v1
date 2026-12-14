@@ -1,8 +1,8 @@
 // For each cut: prints the scene timing, and writes WebVTT captions (audio tags stripped) and the
 // poster time to out/. Run: node cut-info.mjs
 import fs from "node:fs";
-import { getPlan } from "./plan";
-import { captionCues, CutId } from "./timeline";
+import { getPlan, SEQUENCES } from "./plan";
+import { captionCues, CutId, FPS } from "./timeline";
 
 const ts = (s: number) => {
   const ms = Math.round(s * 1000);
@@ -43,12 +43,16 @@ for (const cut of ["tour", "film"] as CutId[]) {
   const cues = captionCues(p.tl);
   if (out === "out/review") {
     const starts = Object.fromEntries(p.tl.order.map((id) => [id, p.tl.scenes[id].start]));
-    fs.writeFileSync(`${out}/cut-${cut}.json`, JSON.stringify({ starts, total: p.tl.total }));
+    const screens = p.screens.flatMap(({ still, seq }) =>
+      still ? [still.includes("/") ? still + ".jpg" : "cap/" + still + ".jpg"] : SEQUENCES[seq!],
+    );
+    const info = { starts, total: p.tl.total, fps: FPS, vo: p.tl.scenes, screens: [...new Set(screens)] };
+    fs.writeFileSync(`${out}/cut-${cut}.json`, JSON.stringify(info));
   }
   const body = cues.map((c, i) => {
     const end = Math.min(Math.max(c.end + 0.25, c.start + 1), cues[i + 1]?.start ?? Infinity);
-    // Leave the Copy button visible at the bottom of the change plan.
-    const position = c.text.startsWith("and a change plan") ? " line:16%" : "";
+    // Leave the Copy button and AskFabric composer visible.
+    const position = c.text.startsWith("and a change plan") ? " line:16%" : c.text.startsWith("AskFabric answers") ? " line:63%" : "";
     return `${i + 1}\n${ts(c.start)} --> ${ts(end)}${position}\n${wrap(c.text)}`;
   }).join("\n\n");
   fs.writeFileSync(`${out}/cut-${cut}.en.vtt`, `WEBVTT\n\n${body}\n`);

@@ -18,7 +18,7 @@ const PANES = [
   { cue: "claude" as const, name: "Claude", y: 176, question: "What slows down handovers?", Answer: FlowAnswer },
   { cue: "copilot" as const, name: "Copilot Studio", y: 566, question: "What should we change first?", Answer: RecAnswer },
 ];
-const PANE = { x: 820, w: 980, h: 290 };
+const PANE = { x: 820, w: 980, h: 300 };
 const HOLDS: { icon: IconName; text: string }[] = [
   { icon: "gitBranch", text: "Process flows" },
   { icon: "fileText", text: "Overviews" },
@@ -46,7 +46,7 @@ export const Assistants: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t
         }}
       >
         <Wordmark size={68} />
-        <div style={{ fontSize: 22, color: C.muted, marginTop: 14 }}>How your organisation works</div>
+        <div style={{ fontSize: 24, color: C.muted, marginTop: 14 }}>Process knowledge</div>
         {HOLDS.map((h, i) => (
           <div
             key={h.text}
@@ -82,7 +82,8 @@ export const Assistants: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t
                 stroke={C.accent}
                 strokeWidth={3}
                 strokeLinecap="round"
-                pathLength={1} strokeDasharray={`${len * p} ${len}`}
+                pathLength={1}
+                strokeDasharray={`${len * p} ${len}`}
                 opacity={0.8}
               />
               <circle cx={x1} cy={y1} r={6} fill={C.surface} stroke={C.accent} strokeWidth={2.5} />
@@ -108,9 +109,18 @@ export const Assistants: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t
               transform: `translateX(${(1 - p) * 24}px)`,
             }}
           >
-            <div style={{ ...label, fontSize: 19 }}>In {pane.name}</div>
+            <div style={{ ...label, fontSize: 22, color: C.accent }}>In {pane.name}</div>
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
-              <div style={{ background: C.subtle, border: `1.5px solid ${C.border}`, borderRadius: "18px 18px 4px 18px", padding: "12px 22px", fontSize: 26, color: C.fg }}>
+              <div
+                style={{
+                  background: C.subtle,
+                  border: `1.5px solid ${C.border}`,
+                  borderRadius: "18px 18px 4px 18px",
+                  padding: "12px 22px",
+                  fontSize: 29,
+                  color: C.fg,
+                }}
+              >
                 {pane.question}
               </div>
             </div>
@@ -157,7 +167,7 @@ function FlowAnswer({ chips }: { chips: number }) {
     <Inner>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <Icon name="gitBranch" size={24} color={C.muted} />
-        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>Missing handover documents</div>
+        <div style={{ fontSize: 32, fontWeight: 600, color: C.fg }}>Missing handover documents</div>
         <SourceNumber n={1} on={chips} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 14 }}>
@@ -177,7 +187,7 @@ function RecAnswer({ chips }: { chips: number }) {
     <Inner>
       <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
         <Icon name="lightbulb" size={24} color={C.muted} />
-        <div style={{ fontSize: 28, fontWeight: 600, color: C.fg }}>Check handover files when a deal closes</div>
+        <div style={{ fontSize: 32, fontWeight: 600, color: C.fg }}>Check handover files when a deal closes</div>
         <SourceNumber n={2} on={chips} />
       </div>
       <div style={{ display: "flex", gap: 10, marginTop: 14, alignItems: "center" }}>

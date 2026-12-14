@@ -1,6 +1,6 @@
-import React from "react";
 import { AbsoluteFill } from "remotion";
 import { C, backdrop, card, fontFamily, label, prog } from "./theme";
+import { Threads } from "./Brand";
 import { Avatar, Icon } from "./ui";
 
 export function Interview({ t }: { t: number }) {
@@ -8,16 +8,18 @@ export function Interview({ t }: { t: number }) {
   const reply = prog(t, 1.95, 0.5);
   return (
     <AbsoluteFill style={{ fontFamily, background: backdrop, alignItems: "center", justifyContent: "center", paddingBottom: 60 }}>
-      <div style={{ ...label, fontSize: 24 }}>Example interview · Project handover</div>
-      <div style={{ display: "flex", height: 158, alignItems: "center", gap: 8 }}>
+      <Threads t={t} dark />
+      <div style={{ ...label, position: "relative", color: "#dae8d6", fontSize: 26 }}>Example interview · Project handover</div>
+      <div style={{ position: "relative", display: "flex", height: 158, alignItems: "center", gap: 8 }}>
         {Array.from({ length: 57 }, (_, i) => {
           const power = Math.pow(Math.sin((Math.PI * i) / 56), 1.3);
           const pulse = 0.15 + 0.85 * Math.abs(Math.sin(i * 0.35 - t * 5) * Math.cos(i * 0.13 + t * 3));
-          return <div key={i} style={{ width: 6, borderRadius: 6, height: 7 + 104 * power * pulse, background: C.accent, opacity: 0.48 + 0.52 * power }} />;
+          return <div key={i} style={{ width: 6, borderRadius: 6, height: 7 + 104 * power * pulse, background: "#c9e7bb", opacity: 0.48 + 0.52 * power }} />;
         })}
       </div>
       <div
         style={{
+          position: "relative",
           width: 1310,
           display: "flex",
           flexDirection: "column",
@@ -51,13 +53,13 @@ export function Interview({ t }: { t: number }) {
             alignItems: "center",
             gap: 28,
             padding: "36px 46px",
-            background: C.accent,
-            color: "white",
+            background: "#dce9d3",
+            color: "#172c25",
             opacity: reply,
             transform: "translateY(" + (1 - reply) * 28 + "px)",
           }}
         >
-          <Avatar initials="NL" size={78} />{" "}
+          <Avatar initials="NL" size={78} style={{ background: "#344d3f", color: "#fff", border: "none" }} />{" "}
           <span>
             I wait days for missing files.
             <br />I chase the signed contract.

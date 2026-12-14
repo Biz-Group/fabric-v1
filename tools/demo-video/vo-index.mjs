@@ -14,24 +14,6 @@ import { execFileSync } from "node:child_process";
 const DIR = "public/vo2";
 const stripTags = (s) => s.replace(/\[[^\]]*\]\s*/g, "");
 
-// Speaking rate, measured on the November tour's real clips (public/vo), tags excluded.
-function speakingRate() {
-  try {
-    const durations = JSON.parse(fs.readFileSync("public/vo/durations.json", "utf8"));
-    let chars = 0;
-    let secs = 0;
-    for (const [id, d] of Object.entries(durations)) {
-      const a = JSON.parse(fs.readFileSync(`public/vo/${id}.json`, "utf8"));
-      chars += stripTags(a.characters.join("")).length;
-      secs += d;
-    }
-    if (chars && secs) return chars / secs;
-  } catch {
-    // No November voice on this machine: fall back to a typical narration rate.
-  }
-  return 14.5;
-}
-
 function placeholder(text, rate) {
   const characters = [...text];
   const start = [];
@@ -53,7 +35,7 @@ function placeholder(text, rate) {
 export function buildIndex() {
   const { clips } = JSON.parse(fs.readFileSync("clips.json", "utf8"));
   fs.mkdirSync(DIR, { recursive: true });
-  const rate = speakingRate();
+  const rate = 15.3; // Characters per second measured on the original narration.
   const index = {};
   for (const c of clips) {
     const mp3 = `${DIR}/${c.id}.mp3`;

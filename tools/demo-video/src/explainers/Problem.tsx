@@ -1,139 +1,129 @@
-// M0, "The problem" (marketing film only): a tidy procedure document fades out of date while
-// what people actually say about the work piles up around it.
-import React from "react";
 import { AbsoluteFill } from "remotion";
-import { C, backdrop, card, Cues, fontFamily, label, lerp, prog, withDefaults } from "./theme";
-import { Icon, Pill } from "./ui";
-
+import { card, fontFamily, prog, withDefaults, Cues } from "./theme";
+import { Threads, Logo, ink, moss, sans, serif } from "./Brand";
 type K = "doc" | "heads" | "stale" | "exceptions";
-export const PROBLEM_SECONDS = 9;
-const DEFAULTS: Cues<K> = { doc: 0.2, heads: 1.8, stale: 4.2, exceptions: 6 };
-
-// What the document doesn't say. The first group arrives on "heads", the rest on "exceptions".
-const SAID: { text: string; x: number; y: number; group: "heads" | "exceptions" }[] = [
-  { text: "I start the same day.", x: 238, y: 340, group: "heads" },
-  { text: "I wait days for files.", x: 1290, y: 416, group: "heads" },
-  { text: "I ask sales directly.", x: 212, y: 638, group: "exceptions" },
-  { text: "Who has the contract?", x: 1260, y: 688, group: "exceptions" },
-];
-
-export const Problem: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cues }) => {
-  const q = withDefaults(DEFAULTS, cues);
-  const doc = prog(t, q.doc, 0.8);
-  const stale = prog(t, q.stale, 1.2);
-  const stamp = prog(t, q.stale + 0.6, 0.4);
-  const counts = { heads: 0, exceptions: 0 };
+export const PROBLEM_SECONDS = 11;
+const defaults: Cues<K> = { doc: 0.4, heads: 3.55, stale: 6.1, exceptions: 8 };
+export function Problem({ t, cues }: { t: number; cues?: Partial<Cues<K>> }) {
+  const q = withDefaults(defaults, cues);
+  const stale = prog(t, q.stale, 0.6);
   return (
-    <AbsoluteFill style={{ fontFamily, background: backdrop }}>
-      <div
-        style={{
-          position: "absolute",
-          top: 84,
-          width: "100%",
-          fontSize: 66,
-          letterSpacing: "-0.04em",
-          fontWeight: 600,
-          textAlign: "center",
-          color: C.fg,
-          opacity: prog(t, 0, 0.45),
-        }}
-      >
-        Why do project handovers stall?
+    <AbsoluteFill style={{ fontFamily, color: ink }}>
+      <Threads t={t} />
+      <div style={{ position: "absolute", left: 144, top: 104 }}>
+        <Logo size={58} />
       </div>
       <div
         style={{
           position: "absolute",
-          left: 960 - 240,
-          top: 226,
-          width: 480,
-          height: 590,
-          ...card,
-          borderRadius: 10,
-          padding: "44px 46px",
-          opacity: doc,
-          transform: `translateY(${(1 - doc) * 20}px) rotate(${lerp(0, -1.5, stale)}deg)`,
+          left: 138,
+          top: 316,
+          fontFamily: sans,
+          fontSize: 126,
+          letterSpacing: "-.061em",
+          lineHeight: 1.02,
+          fontWeight: 600,
+          opacity: prog(t, -0.3, 0.78),
+          transform: "translateY(" + (1 - prog(t, 0, 0.65)) * 22 + "px)",
         }}
       >
-        {/* Only the page fades; the badge on top keeps its colour. */}
-        <div style={{ opacity: lerp(1, 0.5, stale) }}>
-          <div style={{ display: "flex", alignItems: "center", gap: 10, ...label, fontSize: 18 }}>
-            <Icon name="fileText" size={22} color={C.muted} />
-            Procedure
-          </div>
-          <div style={{ fontSize: 36, fontWeight: 600, color: C.fg, marginTop: 12, lineHeight: 1.15 }}>Project handover</div>
-          <div style={{ fontSize: 20, color: C.muted, marginTop: 10 }}>Version 3 · Last reviewed 2022</div>
-          {["Sales sends the files", "The PM checks the pack", "Planning begins"].map((item, i) => (
+        Why do project
+        <br />
+        handovers
+        <br />
+        <em style={{ fontFamily: serif, fontWeight: 400, color: moss, fontSize: 154, lineHeight: 1.15 }}>stall?</em>
+      </div>
+      <div
+        style={{
+          position: "absolute",
+          left: 1082,
+          top: 220,
+          width: 608,
+          height: 540,
+          ...card,
+          padding: 50,
+          borderRadius: 24,
+          opacity: prog(t, q.doc, 0.56),
+          transform: "translateY(" + (1 - prog(t, q.doc, 0.56)) * 34 + "px) rotate(" + (1 - stale * 3) + "deg)",
+        }}
+      >
+        <div style={{ fontSize: 22, letterSpacing: 3, fontWeight: 600, color: moss }}>PROCEDURE</div>
+        <div style={{ fontFamily: sans, fontSize: 52, letterSpacing: "-.04em", fontWeight: 600, marginTop: 5 }}>Project handover</div>
+        <div style={{ fontSize: 24, color: "#636863", marginTop: 6 }}>Last reviewed in 2022</div>
+        {["Sales sends the files", "The PM checks the pack", "Planning begins"].map((s, i) => (
+          <div
+            key={s}
+            style={{
+              display: "flex",
+              alignItems: "center",
+              gap: 20,
+              fontSize: 32,
+              marginTop: i ? 22 : 40,
+              opacity: prog(t, q.doc + 0.25 + i * 0.36, 0.47) * (1 - 0.28 * stale),
+            }}
+          >
             <div
-              key={item}
               style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 18,
-                fontSize: 26,
-                marginTop: i === 0 ? 54 : 28,
-                color: C.primary,
-                opacity: prog(t, q.doc + 0.5 + i * 0.35),
+                borderRadius: 99,
+                background: "#e5e9df",
+                color: moss,
+                fontWeight: 600,
+                width: 49,
+                height: 49,
+                textAlign: "center",
+                lineHeight: "49px",
+                fontSize: 25,
               }}
             >
-              <span
-                style={{
-                  borderRadius: 40,
-                  background: C.accentSubtle,
-                  color: C.accent,
-                  fontSize: 20,
-                  fontWeight: 600,
-                  width: 42,
-                  height: 42,
-                  textAlign: "center",
-                  lineHeight: "42px",
-                }}
-              >
-                {i + 1}
-              </span>
-              {item}
+              {i + 1}
             </div>
-          ))}
-        </div>
-        <Pill
-          tone="warning"
-          size={26}
+            {s}
+          </div>
+        ))}
+        <div
           style={{
             position: "absolute",
-            right: 40,
-            bottom: 52,
+            bottom: 25,
+            right: 35,
+            background: "#fff1d8",
+            color: "#924411",
+            padding: "9px 20px",
+            borderRadius: 12,
+            opacity: stale,
+            fontSize: 25,
             fontWeight: 600,
-            opacity: stamp,
-            transform: `rotate(-6deg) scale(${lerp(1.25, 1, stamp)})`,
+            transform: "rotate(-6deg)",
           }}
         >
           Out of date
-        </Pill>
+        </div>
       </div>
-      {SAID.map((s, i) => {
-        const at = q[s.group] + counts[s.group]++ * 0.45;
-        const p = prog(t, at, 0.5);
+      {["I start the same day.", "I wait days for files.", "Who has the contract?"].map((s, i) => {
+        const p = prog(t, [q.heads, q.heads + 0.92, q.exceptions][i], 0.48);
         return (
           <div
-            key={i}
+            key={s}
             style={{
               position: "absolute",
-              left: s.x,
-              top: s.y,
+              left: [1275, 930, 1255][i],
+              top: [135, 688, 799][i],
               ...card,
-              borderRadius: s.x < 960 ? "20px 20px 6px 20px" : "20px 20px 20px 6px",
-              padding: "18px 26px",
-              fontSize: 34,
               fontWeight: 500,
-              color: C.fg,
-              whiteSpace: "nowrap",
+              letterSpacing: "-.02em",
+              fontSize: 36,
+              padding: "19px 31px",
+              background: i === 1 ? "#283c32" : "#fff",
+              color: i === 1 ? "white" : ink,
+              borderColor: i === 1 ? "#283c32" : "#dbddd6",
+              borderRadius: i === 1 ? "27px 27px 27px 4px" : "27px 27px 4px 27px",
               opacity: p,
-              transform: `translateY(${(1 - p) * 14}px) scale(${lerp(0.94, 1, p)})`,
+              transform: "translateY(" + (1 - p) * 22 + "px)",
             }}
           >
-            “{s.text}”
+            “{s}”
           </div>
         );
       })}
     </AbsoluteFill>
   );
-};
+}

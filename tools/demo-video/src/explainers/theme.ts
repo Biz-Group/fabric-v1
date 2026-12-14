@@ -11,7 +11,7 @@ export const C = {
   // App neutrals (light theme).
   fg: "#0a0a0a",
   primary: "#171717",
-  muted: "#6c6c6c",
+  muted: "#515d62",
   faint: "#a1a1a1",
   border: "#e5e5e5",
   surface: "#ffffff",
@@ -56,7 +56,7 @@ export const card: React.CSSProperties = {
 };
 
 /** A neutral canvas a few steps darker than the white surfaces, so components separate from it. */
-export const backdrop = `radial-gradient(1500px 1000px at 50% 42%, #f7f7f6 0%, #efefee 70%, #e9e9e8 100%)`;
+export const backdrop = `radial-gradient(1500px 1000px at 50% 42%, #fbfbfa 0%, #e8eef0 70%, #dbe4e7 100%)`;
 
 /** The app's small uppercase section label ("THE PROBLEM", "AGREEMENTS"). */
 export const label: React.CSSProperties = {

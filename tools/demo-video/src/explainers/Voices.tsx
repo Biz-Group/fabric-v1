@@ -23,7 +23,7 @@ const PEOPLE = [
 ];
 const P_X = 110;
 const P_W = 640;
-const P_H = 124;
+const P_H = 142;
 const pTop = (i: number) => 155 + i * 178;
 const pMidY = (i: number) => pTop(i) + P_H / 2;
 
@@ -37,7 +37,14 @@ type Finding = {
 };
 const FINDINGS: Finding[] = [
   { cue: "agree", text: "Sales sends the handover pack", badge: "Corroborated · 3 contributors", tone: "success", from: [0, 1, 2] },
-  { cue: "differ", text: "When planning can start", badge: "Accounts differ", tone: "warning", from: [2, 3], body: "The same day for one PM, days later for another." },
+  {
+    cue: "differ",
+    text: "When planning can start",
+    badge: "Accounts differ",
+    tone: "warning",
+    from: [2, 3],
+    body: "The same day for one PM, days later for another.",
+  },
   { cue: "single", text: "A PM follows up for the signed contract", badge: "Single source", tone: "neutral", from: [3] },
 ];
 
@@ -77,7 +84,8 @@ export const Voices: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cu
                     stroke={C.accent}
                     strokeWidth={3 + linkPulse * 1.5}
                     strokeLinecap="round"
-                    pathLength={1} strokeDasharray={`${len * p} ${len}`}
+                    pathLength={1}
+                    strokeDasharray={`${len * p} ${len}`}
                     opacity={0.75 + linkPulse * 0.25}
                   />
                   <circle cx={x1} cy={y1} r={6} fill={C.surface} stroke={C.accent} strokeWidth={2.5} opacity={p} />
@@ -103,8 +111,8 @@ export const Voices: React.FC<{ t: number; cues?: Partial<Cues<K>> }> = ({ t, cu
           padding: "34px 40px",
         }}
       >
-        <div style={{ ...label, fontSize: 18 }}>Illustrative example · Evidence alignment</div>
-        <div style={{ fontSize: 38, fontWeight: 600, color: C.fg, marginTop: 8, letterSpacing: "-0.01em" }}>Project handovers</div>
+        <div style={{ ...label, fontSize: 21 }}>Illustrative example · Evidence alignment</div>
+        <div style={{ fontSize: 44, fontWeight: 600, color: C.fg, marginTop: 8, letterSpacing: "-0.01em" }}>Project handovers</div>
         {FINDINGS.map((f, i) => (
           <Row key={i} i={i} t={t} f={f} at={q[f.cue]} />
         ))}
@@ -134,7 +142,7 @@ const Person: React.FC<{ i: number; t: number; at: number; glow: number; initial
       }}
     >
       <Avatar initials={initials} size={68} />
-      <div style={{ fontSize: 26, lineHeight: 1.32, color: C.fg }}>“{said}”</div>
+      <div style={{ fontSize: 28, lineHeight: 1.25, color: C.fg }}>“{said}”</div>
     </div>
   );
 };
@@ -153,19 +161,20 @@ const Row: React.FC<{ i: number; t: number; f: Finding; at: number }> = ({ i, t,
         height: ROW_H[i],
         borderTop: `1.5px solid ${C.border}`,
         paddingTop: 22,
+        background: "linear-gradient(90deg, rgba(223,237,246," + 0.78 * Math.sin(Math.PI * prog(t, at, 2.35)) + "), transparent)",
         boxSizing: "border-box",
         opacity: p,
         transform: `translateY(${(1 - p) * 12}px)`,
       }}
     >
-      <div style={{ fontSize: 30, fontWeight: 600, color: C.fg, lineHeight: 1.25 }}>{f.text}</div>
-      {f.body && <div style={{ fontSize: 24, color: C.muted, marginTop: 8, lineHeight: 1.4 }}>{f.body}</div>}
+      <div style={{ fontSize: 34, fontWeight: 600, color: C.fg, lineHeight: 1.25 }}>{f.text}</div>
+      {f.body && <div style={{ fontSize: 27, color: C.muted, marginTop: 8, lineHeight: 1.4 }}>{f.body}</div>}
       <div style={{ display: "flex", gap: 12, marginTop: 16, alignItems: "center" }}>
-        <Pill tone={f.tone} icon="shieldCheck" size={20} style={{ opacity: badge, transform: `scale(${lerp(0.9, 1, badge)})`, transformOrigin: "left center" }}>
+        <Pill tone={f.tone} icon="shieldCheck" size={23} style={{ opacity: badge, transform: `scale(${lerp(0.9, 1, badge)})`, transformOrigin: "left center" }}>
           {f.badge}
         </Pill>
         {f.from.map((pi) => (
-          <SourceChip key={pi} name={PEOPLE[pi].initials} style={{ opacity: chips, fontSize: 20, padding: "6px 14px" }} />
+          <SourceChip key={pi} name={PEOPLE[pi].initials} style={{ opacity: chips, fontSize: 22, padding: "6px 14px" }} />
         ))}
       </div>
     </div>

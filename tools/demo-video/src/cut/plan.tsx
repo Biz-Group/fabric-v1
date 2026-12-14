@@ -5,6 +5,7 @@
 import React from "react";
 import manifest from "../../public/cap/manifest.json";
 import askManifest from "../../public/cap-ask/manifest.json";
+import { Close } from "./Bookends";
 import { Interview } from "../explainers/Interview";
 import { Assistants } from "../explainers/Assistants";
 import { Lanes } from "../explainers/Lanes";
@@ -133,8 +134,14 @@ const explainer = (S: Scene, render: (local: number) => React.ReactNode, to = S.
 // ---------------------------------------------------------------------------
 const SCENES: Record<string, (c: Ctx) => void> = {
   "t-welcome": ({ S, p }) => {
-    p.overlays.push({ from: 0, to: S.end - 0.45, fadeIn: 0, fadeOut: 0.65, opaque: true,
-      render: (t) => <TitleCard t={t} t0={0} kicker="Welcome to" words={[{ text: "Your first AI interview", at: 0.8, color: C.accent }]} /> });
+    p.overlays.push({
+      from: 0,
+      to: S.end - 0.45,
+      fadeIn: 0,
+      fadeOut: 0.65,
+      opaque: true,
+      render: (t) => <TitleCard t={t} t0={0} kicker="Welcome to" words={[{ text: "Your first AI interview", at: 0.8, color: C.accent }]} />,
+    });
     p.poster = S.end - 0.6;
   },
 
@@ -164,21 +171,14 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     );
     p.keys.push(...keyTimes);
     p.keycaps.push({ from: ctrlK, to: typedAt });
-    p.cams.push(
-      { at: S.start - 1.5, ...REST, dur: 0.01 },
-      { at: w("Process Tree"), x: 430, y: 330, s: 1.5 },
-      { at: ctrlK - 0.1, x: 960, y: 270, s: 1.85 },
-    );
+    p.cams.push({ at: S.start - 1.5, ...REST, dur: 0.01 }, { at: w("Process Tree"), x: 430, y: 330, s: 1.5 }, { at: ctrlK - 0.1, x: 960, y: 270, s: 1.85 });
     p.cursor.push(
       { at: Math.min(w("functions") - 0.4, click1 - CLICK - 0.1), ...center(B.learning), hide: false, dur: 0.01 },
       { at: click1 - CLICK, ...center(B.learning), click: true },
       { at: click2 - CLICK, ...center(B.pm), click: true },
       { at: click2 + 0.5, ...center(B.pmflow) },
     );
-    p.highlights.push(
-      { from: w("Process Tree"), to: click1 - CLICK, box: B.treePanel, pad: 4 },
-      { from: typedAt, to: resultClick, box: B.cmdkResult, pad: 2 },
-    );
+    p.highlights.push({ from: w("Process Tree"), to: click1 - CLICK, box: B.treePanel, pad: 4 }, { from: typedAt, to: resultClick, box: B.cmdkResult, pad: 2 });
     p.chapters.push({ at: S.start, label: "Navigate" });
   },
 
@@ -199,11 +199,11 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     );
     p.cams.push(
       { at: S.start + 0.1, ...REST },
-      { at: w("Hit Start") - 0.2, x: 1500, y: 170, s: 1.7 },
-      { at: interviewClick + 0.15, x: 960, y: 540, s: 1.4 },
-      { at: solo - 0.1, x: 1500, y: 170, s: 1.7 },
+      { at: w("Hit Start") - 0.2, x: 1350, y: 180, s: 2.12 },
+      { at: interviewClick + 0.15, x: 960, y: 540, s: 1.65 },
+      { at: solo - 0.1, x: 1350, y: 180, s: 2.12 },
       { at: w("Each one") - 0.3, ...REST },
-      { at: w("the audio") - 0.2, x: 1590, y: 470, s: 1.55 },
+      { at: w("the audio") - 0.2, x: 1590, y: 470, s: 1.9 },
     );
     p.cursor.push(
       { at: interviewClick - CLICK, ...center(B.interview), click: true },
@@ -224,22 +224,11 @@ const SCENES: Record<string, (c: Ctx) => void> = {
 
   "f-capture": ({ S, w, p }) => {
     const click = w("AI interviewer", "end") + 0.1;
-    const interview = w("each person") + 0.38;
+    const interview = click + 0.08;
     p.overlays.push({ from: interview, to: S.end + 0.55, fadeIn: 0.45, fadeOut: 0.1, opaque: true, render: (t) => <Interview t={t - interview} /> });
-    p.screens.push(
-      { at: S.start - 1.5, still: "proc" },
-      { at: click - HOVER, still: "proc-hover-interview" },
-      { at: click + 0.15, still: "modal" },
-    );
-    p.cams.push(
-      { at: S.start - 1.5, ...REST, dur: 0.01 },
-      { at: w("a conversation"), x: 1500, y: 170, s: 1.7 },
-      { at: click + 0.15, x: 960, y: 540, s: 1.4 },
-    );
-    p.cursor.push(
-      { at: S.start + 0.3, x: 1100, y: 600, hide: false, dur: 0.01 },
-      { at: click - CLICK, ...center(B.interview), click: true },
-    );
+    p.screens.push({ at: S.start - 1.5, still: "proc" }, { at: click - HOVER, still: "proc-hover-interview" });
+    p.cams.push({ at: S.start - 1.5, ...REST, dur: 0.01 }, { at: w("a conversation"), x: 1350, y: 180, s: 2.12 });
+    p.cursor.push({ at: S.start + 0.3, x: 1100, y: 600, hide: false, dur: 0.01 }, { at: click - CLICK, ...center(B.interview), click: true });
     p.highlights.push({ from: w("a conversation") + 0.2, to: click, box: B.interview });
   },
 
@@ -290,7 +279,7 @@ const SCENES: Record<string, (c: Ctx) => void> = {
       { at: S.start, ...REST },
       { at: panned - 0.1, ...center(B.flowNode), s: 2.5, dur: 0.68 },
       { at: insightsClick - CLICK - 0.3, ...REST },
-      { at: Math.max(w("the findings") - 0.2, insightsClick + 0.3), ...center(B.findings), s: 1.35 },
+      { at: Math.max(w("the findings") - 0.2, insightsClick + 0.3), x: 1110, y: 330, s: 2.04 },
     );
     p.cursor.push(
       { at: flowClick - CLICK, ...center(B.tabFlow), click: true },
@@ -305,7 +294,7 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     p.highlights.push(
       { from: panned + 0.2, to: insightsClick - CLICK - 0.2, box: B.bottleneckTag, ring: true },
       { from: panned + 0.2, to: insightsClick - CLICK - 0.2, box: B.flowNode, pad: 6 },
-      { from: Math.max(w("the findings"), insightsClick + 0.4), to: S.end - 0.1, box: B.findings },
+      { from: Math.max(w("the findings"), insightsClick + 0.4), to: S.end - 0.1, box: { ...B.findings, w: 920, h: 111 }, pad: 2 },
     );
     p.chapters.push({ at: flowClick, label: "Process Flow" }, { at: insightsClick, label: "Insights" });
   },
@@ -318,18 +307,18 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     const rec = {
       title: manifest.recTitle ?? "Standardise report and tracking templates for each training type",
       parts: {
-        people: "Pick a template for the training type",
-        systems: "Keep one approved set in a shared folder",
-        ai: "Next, draft the feedback report",
+        people: "Choose the right template",
+        systems: "Share one approved set",
+        ai: "Draft the feedback report next",
       },
     };
     const o = w("and spells out") - 0.2;
     const lanes = {
       lift: 0.2,
-      people: w("for people") - o,
-      systems: w("in your systems") - o,
-      ai: w("with AI") - o,
-      settle: w("with AI", "end") + 0.4 - o,
+      people: w("for people") - o - 0.38,
+      systems: w("in your systems") - o - 0.38,
+      ai: w("with AI") - o - 0.48,
+      settle: w("with AI", "end") + 0.74 - o,
     };
     const lanesEnd = o + lanes.settle + 0.9;
     const pilot = Math.max(w("small pilot"), lanesEnd - 0.3);
@@ -346,9 +335,9 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     );
     p.cams.push(
       { at: S.start, ...REST },
-      { at: w("highest value") - 0.3, x: 900, y: 520, s: 1.35 },
-      { at: w("quotes the contributors") - 0.3, ...center(B.recQuotes), s: 1.5 },
-      { at: w("for people") + 1.4, ...center(B.tryIt), s: 1.45 },
+      { at: w("highest value") - 0.3, x: 780, y: 365, s: 1.94 },
+      { at: w("quotes the contributors") - 0.3, ...center(B.recQuotes), s: 2.32 },
+      { at: w("for people") + 1.4, ...center(B.tryIt), s: 2.12 },
       // The plan is at the foot of the page: zoom close enough to lift it above the chapter bar.
       { at: planAt - 0.2, x: center(B.plan).x, y: 860, s: 2.24 },
     );
@@ -358,7 +347,7 @@ const SCENES: Record<string, (c: Ctx) => void> = {
       { at: copyClick - CLICK, ...center(B.copy), click: true },
     );
     p.highlights.push(
-      { from: w("highest value"), to: w("Each one") - 0.1, box: B.recList, pad: 0 },
+      { from: w("highest value"), to: w("Each one") - 0.1, box: { ...B.recList, h: 252 }, pad: 0 },
       { from: w("quotes the contributors"), to: o, box: B.recQuotes },
       { from: pilot, to: planAt - 0.1, box: B.tryIt },
       { from: planAt, to: S.end - 0.1, box: B.plan },
@@ -383,7 +372,7 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     const enter = typedAt + 0.5;
     const sendClick = enter + 1.0;
     const answerAt = Math.max(w("in plain language"), sendClick + 1.4);
-    const sourcesAt = Math.max(w("every claim", "end"), answerAt + 3.5);
+    const sourcesAt = Math.max(w("every claim", "end") - 0.31, answerAt + 3.25);
     const chip = ask.states["ask-answer-top"].chip1!;
     const question = ask.states["ask-answer-top"].question!;
     const answer = { x: A.sources.x, y: question.y, w: A.sources.w, h: chip.y + chip.h - question.y + 25 };
@@ -401,15 +390,12 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     p.keycaps.push({ from: ctrlK, to: typedAt });
     p.cams.push(
       { at: S.start, ...REST },
-      { at: ctrlK - 0.1, x: 960, y: 280, s: 2.15 },
-      { at: enter + 0.1, ...REST },
+      { at: ctrlK - 0.1, x: 960, y: 260, s: 2.36 },
+      { at: enter + 0.1, x: 1230, y: 920, s: 1.7 },
       { at: answerAt - 0.35, x: center(answer).x, y: 245, s: 2.48, dur: 0.65 },
-      { at: sourcesAt - 0.12, ...center(A.sources), s: 2.35, dur: 0.45 },
+      { at: sourcesAt - 0.12, ...center(A.sources), s: 2.35, dur: 0.58 },
     );
-    p.cursor.push(
-      { at: sendClick - CLICK, ...center(A.send), click: true },
-      { at: sendClick + 0.4, x: 1750, y: 800 },
-    );
+    p.cursor.push({ at: sendClick - CLICK, ...center(A.send), click: true }, { at: sendClick + 0.4, x: 1750, y: 800 });
     p.highlights.push(
       { from: typedAt, to: enter, box: A.askRow, pad: 2 },
       { from: answerAt + 0.15, to: sourcesAt - 0.05, box: answer, pad: 10 },
@@ -429,7 +415,7 @@ const SCENES: Record<string, (c: Ctx) => void> = {
     const hit = w("hit Start");
     const endCard = w("We'll take care") - 0.15;
     p.screens.push({ at: S.start - 0.3, still: "proc" }, { at: hit + 0.45, still: "proc-hover-interview" });
-    p.cams.push({ at: S.start - 0.3, ...REST, dur: 0.01 }, { at: hit - 0.3, x: 1330, y: 160, s: 2 });
+    p.cams.push({ at: S.start - 0.3, ...REST, dur: 0.01 }, { at: hit - 0.3, x: 1220, y: 160, s: 2.55 });
     p.cursor.push(
       { at: S.start - 0.3, x: 1100, y: 600, dur: 0.01 },
       { at: hit - 0.2, ...center(B.interview) },
@@ -441,22 +427,27 @@ const SCENES: Record<string, (c: Ctx) => void> = {
       { text: "Start AI interview.", at: endCard + 0.85, color: C.accent },
       { text: "Just talk.", at: endCard + 1.2 },
     ];
-    p.overlays.push({ from: endCard, to: Infinity, fadeIn: 0.8, fadeOut: 1, opaque: true, render: (t) => <TitleCard t={t} t0={endCard} kicker="Your turn" words={words} /> });
+    p.overlays.push({
+      from: endCard,
+      to: Infinity,
+      fadeIn: 0.8,
+      fadeOut: 1,
+      opaque: true,
+      render: (t) => <TitleCard t={t} t0={endCard} kicker="Your turn" words={words} />,
+    });
     p.chromeTo = S.start - 0.28;
   },
 
   "f-close": ({ S, w, p }) => {
-    const words: TitleWord[] = [
-      { text: "Capture how work really happens,", at: w("Capture how") },
-      { text: "and find the changes worth making.", at: w("and find"), color: C.accent },
-    ];
+    // Give the first line a short head start as it fades in.
+    const first = w("Capture how") - S.start - 0.14;
     p.overlays.push({
       from: S.start,
       to: Infinity,
-      fadeIn: 0.6,
+      fadeIn: 0.65,
       fadeOut: 1,
       opaque: true,
-      render: (t) => <TitleCard t={t} t0={S.start} words={words} footer={{ text: "Book a demo · bizfabric.ai", at: w("Book a demo") }} />,
+      render: (t) => <Close t={t - S.start} first={first} second={w("and find") - S.start} cta={w("Book a demo") - S.start} />,
     });
   },
 };

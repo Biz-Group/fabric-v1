@@ -10,3 +10,7 @@ out/
 quote-standins.json
 # Sign-in screenshot left by login
 after-login.png
+# Local score environment and private input archive
+.venv/
+__pycache__/
+fabric-inputs.tar.xz
