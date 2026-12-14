@@ -140,9 +140,9 @@ const faqs = [
       "Yes. AskFabric, now in beta, answers in plain language from your workspace’s evidence, never from general knowledge. Every claim links to the contribution, flow step, or finding it came from.",
   },
   {
-    question: "Does Fabric work with Claude or Copilot?",
+    question: "Does Fabric work with Claude, ChatGPT or Copilot?",
     answer:
-      "Yes, as an add-on. Fabric connects to Claude and Microsoft Copilot Studio through the Model Context Protocol (MCP), so people can ask how the organisation works from inside those assistants. The connection is read-only, a workspace admin switches it on, and it shows each person only what they can already see in Fabric.",
+      "Yes, as an add-on. Fabric connects to Claude, ChatGPT and Microsoft Copilot Studio through the Model Context Protocol (MCP), so people can ask how the organisation works from inside those assistants. The connection is read-only, a workspace admin switches it on, and it shows each person only what they can already see in Fabric.",
   },
   {
     question: "Who can see what?",
@@ -327,9 +327,9 @@ export function MarketingLandingPage() {
         </div>
         <p className={styles.differenceNote}>
           <strong>Add-on</strong>
-          Use Fabric inside Claude and Microsoft Copilot Studio, so people can
+          Use Fabric inside Claude, ChatGPT and Microsoft Copilot Studio, so people can
           ask how the organisation works from the assistant they already use.
-          <Link href="/features/claude-and-copilot">
+          <Link href="/features/ai-assistants">
             How it works <ArrowRight aria-hidden="true" />
           </Link>
         </p>

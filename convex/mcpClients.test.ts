@@ -186,7 +186,7 @@ describe("Copilot Studio credentials", () => {
 
   test("the sign-in redirect finds a workspace only for clients the MCP server accepts", async () => {
     const { t, as } = await setup();
-    process.env.FABRIC_MCP_CLIENT_IDS = "https://claude.ai/oauth/mcp-oauth-client-metadata";
+    process.env.FABRIC_MCP_CLIENT_IDS = "https://claude.ai/oauth/mcp-oauth-client-metadata,https://chatgpt.com/oauth/client.json";
     await as("admin").action(api.mcpClients.createCopilotStudioClient, {});
     const lookup = async (clientId: string, resource = "") =>
       await t.fetch(`/mcp-oauth/client-workspace?${new URLSearchParams({ client_id: clientId, resource })}`, { method: "GET" });
@@ -194,6 +194,10 @@ describe("Copilot Studio credentials", () => {
     expect(await (await lookup("client_1")).json()).toEqual({ slug: "acme" });
     // An allowlisted client naming an MCP workspace URL.
     expect(await (await lookup("https://claude.ai/oauth/mcp-oauth-client-metadata", "https://clients.convex.site/mcp/acme")).json()).toEqual({ slug: "acme" });
+    // ChatGPT's stable CIMD id is admitted the same way (docs/chatgpt-mcp-connector-report.md);
+    // its per-connector ids are not on the allowlist.
+    expect(await (await lookup("https://chatgpt.com/oauth/client.json", "https://clients.convex.site/mcp/acme")).json()).toEqual({ slug: "acme" });
+    expect((await lookup("https://chatgpt.com/oauth/abc123/client.json", "https://clients.convex.site/mcp/acme")).status).toBe(404);
     // Refused: an unknown client even with our resource, an allowlisted client
     // with a foreign or missing resource, or a workspace that doesn't exist.
     expect((await lookup("https://evil.example/client.json", "https://clients.convex.site/mcp/acme")).status).toBe(404);

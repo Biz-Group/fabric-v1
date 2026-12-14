@@ -123,6 +123,16 @@ describe("public site routing", () => {
     },
   );
 
+  it.each(["bizfabric.ai", "www.bizfabric.ai"])(
+    "permanently redirects the old assistants page on %s",
+    async (host) => {
+      const response = await handler({ protect }, request(host, "/features/claude-and-copilot?ref=ad"));
+      expect(response?.status).toBe(308);
+      expect(response?.headers.get("location")).toBe(`https://${host}/features/ai-assistants?ref=ad`);
+      expect(protect).not.toHaveBeenCalled();
+    },
+  );
+
   it.each([
     "/pricing?ref=ad",
     "/features",

@@ -41,7 +41,7 @@ function ConnectContent() {
         description={
           setup.status === "off" && setup.isAdmin
             ? "You can switch this on under Admin → MCP."
-            : "Ask your Fabric admin if you'd like to use Claude or Microsoft Copilot with Fabric."
+            : "Ask your Fabric admin if you'd like to use Claude, ChatGPT or Microsoft Copilot with Fabric."
         }
         action={
           setup.status === "off" && setup.isAdmin ? (
@@ -59,8 +59,8 @@ function ConnectContent() {
       <div>
         <PageTitle render={<h2 />}>Connect AI assistants</PageTitle>
         <p className="text-sm text-muted-foreground">
-          Ask Claude or Microsoft Copilot about how your organisation works, using what you can see in Fabric. Answers link
-          back to the processes, flows and overviews they come from.
+          Ask Claude, ChatGPT or Microsoft Copilot about how your organisation works, using what you can see in Fabric.
+          Answers link back to the processes, flows and overviews they come from.
         </p>
       </div>
       <ConnectionGuide workspaceUrl={setup.workspaceUrl} isAdmin={setup.isAdmin} adminMcpHref={routes.adminMcpHref} />

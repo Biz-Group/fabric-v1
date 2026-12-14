@@ -8,7 +8,7 @@ import { afterAll, beforeAll, describe, expect, test, vi } from "vitest";
  */
 
 describe("cards view", () => {
-  const sent: Array<{ method?: string; id?: number }> = [];
+  const sent: Array<{ method?: string; id?: number; params?: unknown }> = [];
 
   beforeAll(async () => {
     document.body.innerHTML = '<div id="root"></div>';
@@ -21,7 +21,7 @@ describe("cards view", () => {
     );
     // In jsdom the view is its own parent: record what it sends instead of looping.
     vi.spyOn(window, "postMessage").mockImplementation((message: unknown) => {
-      sent.push(message as { method?: string; id?: number });
+      sent.push(message as { method?: string; id?: number; params?: unknown });
     });
     await import("./app");
   });
@@ -39,6 +39,19 @@ describe("cards view", () => {
 
   test("starts the MCP Apps handshake", () => {
     expect(sent[0]).toMatchObject({ method: "ui/initialize", id: 1 });
+  });
+
+  test("reports the content's height, not the frame's, once the handshake completes", async () => {
+    // A result can render before the host answers ui/initialize; ChatGPT's frame
+    // then starts tall. The view must report #root's own height when it initialises.
+    root().getBoundingClientRect = () => ({ height: 180.2 }) as DOMRect;
+    window.dispatchEvent(new MessageEvent("message", { source: window, data: { jsonrpc: "2.0", id: 1, result: {} } }));
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(sent).toContainEqual(expect.objectContaining({ method: "ui/notifications/initialized" }));
+    expect(sent).toContainEqual(
+      expect.objectContaining({ method: "ui/notifications/size-changed", params: expect.objectContaining({ height: 181 }) }),
+    );
   });
 
   test("renders entity cards, with contributor text as text", () => {

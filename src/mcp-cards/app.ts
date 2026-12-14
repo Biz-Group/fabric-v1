@@ -244,14 +244,19 @@ function render(structured: unknown) {
 
 // ---- Sizing -------------------------------------------------------------------
 
+// The host sizes the frame from what we report. Measure the content (#root),
+// not `documentElement.scrollHeight`: that never drops below the frame's own
+// height, so a host that starts with a tall frame (ChatGPT) would keep it,
+// leaving blank space under the cards.
 let lastHeight = 0;
-new ResizeObserver(() => {
-  const height = Math.ceil(document.documentElement.scrollHeight);
-  if (initialized && height !== lastHeight) {
-    lastHeight = height;
-    notify("ui/notifications/size-changed", { width: Math.ceil(document.documentElement.scrollWidth), height });
-  }
-}).observe(document.body);
+function reportSize() {
+  if (!initialized) return;
+  const height = Math.ceil(root.getBoundingClientRect().height);
+  if (height === lastHeight) return;
+  lastHeight = height;
+  notify("ui/notifications/size-changed", { width: Math.ceil(document.documentElement.scrollWidth), height });
+}
+new ResizeObserver(() => reportSize()).observe(root);
 
 // ---- Messages from the host ---------------------------------------------------
 
@@ -291,6 +296,8 @@ function markInitialized() {
   if (initialized) return;
   initialized = true;
   notify("ui/notifications/initialized");
+  // A result that rendered before the handshake finished was never reported.
+  reportSize();
 }
 
 void request("ui/initialize", {

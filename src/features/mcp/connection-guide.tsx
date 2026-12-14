@@ -55,6 +55,67 @@ export function ClaudeSteps({ workspaceUrl, intro }: { workspaceUrl: string | nu
   );
 }
 
+/** ChatGPT's plugin settings (help.openai.com, "Connecting custom MCP servers in ChatGPT"). */
+export const CHATGPT_PLUGINS_URL = "https://chatgpt.com/plugins";
+const CHATGPT_PLANS = "ChatGPT Business, Enterprise or Edu, on the web";
+
+/**
+ * Connecting ChatGPT, for the person who sets it up (Admin → MCP). Unlike
+ * Claude, a ChatGPT workspace admin creates Fabric as a plugin once and
+ * publishes it; members then sign in with their own Fabric account. ChatGPT
+ * keeps a snapshot of the tool list, hence the refresh hint. Admitted by its
+ * CIMD client id (docs/chatgpt-mcp-connector-report.md).
+ */
+export function ChatGPTSteps({ workspaceUrl, intro }: { workspaceUrl: string | null; intro?: ReactNode }) {
+  return (
+    <div className="space-y-5">
+      <GuideHeader intro={intro ?? `Set up once by a ChatGPT workspace admin. Needs ${CHATGPT_PLANS}.`}>
+        <OpenAppLink href={CHATGPT_PLUGINS_URL}>Open ChatGPT</OpenAppLink>
+      </GuideHeader>
+      <Steps>
+        <Step n={1} title="Copy your workspace's connection URL">
+          {workspaceUrl ? (
+            <Values>
+              <ValueRow label="Connection URL" value={workspaceUrl} />
+            </Values>
+          ) : (
+            <StepHint>This workspace has no connection URL yet. Contact Fabric support.</StepHint>
+          )}
+          <StepHint>It connects to this workspace only. Each Fabric workspace needs its own plugin in ChatGPT.</StepHint>
+        </Step>
+        <Step n={2} title="Add it to ChatGPT as a custom MCP server">
+          <MenuPath label="In ChatGPT:" items={["Plugins", "+", "Add custom MCP server"]} />
+          <StepHint>
+            Name it <span className="font-medium text-foreground">Fabric</span>, paste the URL and choose OAuth for
+            authentication. Confirm the warning, then select Create as a plugin. On Enterprise and Edu, a ChatGPT admin may
+            first need to give your role the Create plugins with MCPs permission.
+          </StepHint>
+        </Step>
+        <Step n={3} title="Sign in with your Fabric account">
+          <StepHint>ChatGPT opens Fabric&rsquo;s sign-in page. Use the account you use for this workspace.</StepHint>
+        </Step>
+        <Step n={4} title="Publish it to your ChatGPT workspace">
+          <StepHint>
+            New plugins start private. A ChatGPT admin or owner publishes Fabric so members can use it. Each member signs in
+            with their own Fabric account the first time.
+          </StepHint>
+        </Step>
+        <Step n={5} title="Ask about your organisation">
+          <MenuPath label="In a chat:" items={["@", "Fabric"]} />
+          <StepHint>Then try:</StepHint>
+          <Values>
+            <ValueRow label="Example question" value={EXAMPLE_QUESTION} />
+          </Values>
+          <StepHint>
+            ChatGPT keeps its own copy of Fabric&rsquo;s tool list. After you change what assistants can read, or when Fabric
+            adds new tools, refresh Fabric in ChatGPT&rsquo;s plugin settings.
+          </StepHint>
+        </Step>
+      </Steps>
+    </div>
+  );
+}
+
 /** One line of context for a guide, with an "Open …" link on the right. */
 export function GuideHeader({ intro, children }: { intro: ReactNode; children?: ReactNode }) {
   return (
@@ -91,10 +152,36 @@ export function ConnectionGuide({
       <Tabs defaultValue="claude" className="gap-5">
         <TabsList>
           <TabsTrigger value="claude">Claude</TabsTrigger>
+          <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
           <TabsTrigger value="copilot">Microsoft Copilot Studio</TabsTrigger>
         </TabsList>
         <TabsContent value="claude">
           <ClaudeSteps workspaceUrl={workspaceUrl} />
+        </TabsContent>
+        <TabsContent value="chatgpt">
+          <div className="flex items-start gap-3 rounded-md border p-4">
+            <Bot className="mt-0.5 size-5 shrink-0 text-muted-foreground" aria-hidden />
+            <div className="space-y-3">
+              <div className="space-y-1">
+                <p className="text-sm font-medium">Set up once by a ChatGPT workspace admin</p>
+                <p className="text-sm text-muted-foreground">
+                  A ChatGPT admin adds Fabric as a plugin and publishes it to your ChatGPT workspace. It needs{" "}
+                  {CHATGPT_PLANS}. Then, in a chat, type @ and choose Fabric. The first time, ChatGPT asks you to sign in
+                  with your Fabric account.
+                </p>
+              </div>
+              {workspaceUrl && (
+                <Values>
+                  <ValueRow label="Connection URL for your ChatGPT admin" value={workspaceUrl} />
+                </Values>
+              )}
+              {isAdmin && (
+                <Link href={adminMcpHref} className={buttonVariants({ variant: "outline", size: "sm" })}>
+                  See the setup steps in Admin → MCP
+                </Link>
+              )}
+            </div>
+          </div>
         </TabsContent>
         <TabsContent value="copilot">
           <div className="flex items-start gap-3 rounded-md border p-4">

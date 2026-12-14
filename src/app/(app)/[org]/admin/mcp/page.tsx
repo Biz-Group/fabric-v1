@@ -20,7 +20,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { StatCard } from "@/features/admin/stat-card";
 import { formatRelativeTime } from "@/features/home/home-view-model";
-import { AccessNote, ClaudeSteps } from "@/features/mcp/connection-guide";
+import { AccessNote, ChatGPTSteps, ClaudeSteps } from "@/features/mcp/connection-guide";
 import { CopilotStudioSteps, type RevealedSecret } from "@/features/mcp/copilot-studio-card";
 import { McpDailyBars } from "@/features/mcp/mcp-usage";
 import { useWorkspaceRoutes } from "@/features/shell/use-workspace-routes";
@@ -73,7 +73,7 @@ export default function AdminMcpPage() {
       <EmptyState
         icon={Bot}
         title="MCP isn't part of this workspace's plan"
-        description="Contact Fabric to connect AI assistants such as Claude or Microsoft Copilot Studio to this workspace."
+        description="Contact Fabric to connect AI assistants such as Claude, ChatGPT or Microsoft Copilot Studio to this workspace."
       />
     );
   }
@@ -230,9 +230,10 @@ export default function AdminMcpPage() {
 
 /**
  * How to connect each assistant, one tab each. Claude needs nothing from the
- * admin, so its tab mirrors the member page; Copilot Studio is the guided
- * credential setup. The one-time secret is held here, above the tabs, because
- * an inactive tab panel unmounts.
+ * admin, so its tab mirrors the member page; ChatGPT is set up once by a
+ * ChatGPT workspace admin; Copilot Studio is the guided credential setup.
+ * The one-time secret is held here, above the tabs, because an inactive tab
+ * panel unmounts.
  */
 function ConnectAssistantsCard({
   workspaceUrl,
@@ -268,6 +269,7 @@ function ConnectAssistantsCard({
         <Tabs value={tab} onValueChange={(value) => setTab(String(value))} className="gap-5">
           <TabsList>
             <TabsTrigger value="claude">Claude</TabsTrigger>
+            <TabsTrigger value="chatgpt">ChatGPT</TabsTrigger>
             <TabsTrigger value="copilot">Microsoft Copilot Studio</TabsTrigger>
           </TabsList>
           <TabsContent value="claude">
@@ -283,6 +285,9 @@ function ConnectAssistantsCard({
                 </>
               }
             />
+          </TabsContent>
+          <TabsContent value="chatgpt">
+            <ChatGPTSteps workspaceUrl={workspaceUrl} />
           </TabsContent>
           <TabsContent value="copilot">
             <CopilotStudioSteps secret={secret} onSecret={setSecret} usedClientIds={usedClientIds} />

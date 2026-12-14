@@ -40,8 +40,14 @@ const isApexPublicPath = createRouteMatcher([
   "/contact",
   "/features/askfabric",
   "/features/recommendations",
-  "/features/claude-and-copilot",
+  "/features/ai-assistants",
 ]);
+// Marketing pages that moved: a permanent (308) redirect on the public site,
+// so old links and search results land on the new page.
+const MOVED_SITE_PATHS: Record<string, string> = {
+  // Renamed when ChatGPT joined Claude and Copilot (2026-12).
+  "/features/claude-and-copilot": "/features/ai-assistants",
+};
 // App routes that can be reached on the apex and keep their sign-in gate.
 // Every other apex path is a public-site 404 rather than a sign-in redirect.
 const isApexAppPath = createRouteMatcher(["/api(.*)", "/tenants-console(.*)"]);
@@ -102,6 +108,12 @@ export const clerkProxy = clerkMiddleware(
         const url = req.nextUrl.clone();
         url.pathname = "/";
         return NextResponse.redirect(url);
+      }
+      const moved = MOVED_SITE_PATHS[req.nextUrl.pathname];
+      if (moved) {
+        const url = req.nextUrl.clone();
+        url.pathname = moved;
+        return NextResponse.redirect(url, 308);
       }
       if (isApexPublicPath(req)) return;
       // Keep the sign-in gate for app routes, for legacy single-host dev (no

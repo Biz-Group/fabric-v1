@@ -228,7 +228,7 @@ export const recommendationsContent: FeaturePageContent = {
 };
 
 /**
- * A generic assistant, not a likeness of Claude or Copilot: the point is that
+ * A generic assistant, not a likeness of Claude, ChatGPT or Copilot: the point is that
  * Fabric's answer arrives wherever people already ask.
  */
 function AssistantPreview() {
@@ -267,15 +267,15 @@ function AssistantPreview() {
 }
 
 export const assistantsContent: FeaturePageContent = {
-  path: "/features/claude-and-copilot",
-  eyebrow: "Fabric in Claude and Copilot",
+  path: "/features/ai-assistants",
+  eyebrow: "Fabric in Claude, ChatGPT and Copilot",
   badge: "Add-on",
   title: (
     <>
       Ask Fabric from the assistant <em>you already use.</em>
     </>
   ),
-  lede: "Connect Claude or Microsoft Copilot Studio to Fabric, and people can ask how the organisation works without leaving the assistant, with links back to the Fabric pages each answer comes from.",
+  lede: "Connect Claude, ChatGPT or Microsoft Copilot Studio to Fabric, and people can ask how the organisation works without leaving the assistant, with links back to the Fabric pages each answer comes from.",
   visual: <AssistantPreview />,
   pointsHeading: "Connected, on your terms.",
   points: [
@@ -314,7 +314,7 @@ export const assistantsContent: FeaturePageContent = {
     {
       title: "Connect the assistant",
       description:
-        "In Claude, add Fabric as a custom connector with your workspace’s address. In Copilot Studio, an agent maker and a Fabric admin set it up once per agent, step by step.",
+        "In Claude, add Fabric as a custom connector with your workspace’s address. In ChatGPT Business, Enterprise or Edu, a ChatGPT admin adds it once as a plugin. In Copilot Studio, an agent maker and a Fabric admin set it up once per agent, step by step.",
     },
     {
       title: "Sign in and ask",

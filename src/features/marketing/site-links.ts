@@ -22,5 +22,5 @@ export const landingSectionLinks = [
 export const featurePageLinks = [
   { label: "AskFabric", href: "/features/askfabric" },
   { label: "Recommendations", href: "/features/recommendations" },
-  { label: "Claude & Copilot", href: "/features/claude-and-copilot" },
+  { label: "AI assistants", href: "/features/ai-assistants" },
 ] as const;

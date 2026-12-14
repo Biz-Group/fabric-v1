@@ -36,6 +36,11 @@ export const monthlyReleaseNotes: MonthlyReleaseNote[] = [
         description:
           "Each recommendation sets out what changes for people, in systems and with AI, and its tags show which of the three it touches. The change plan you copy lists the same parts.",
       },
+      {
+        title: "Fabric in ChatGPT",
+        description:
+          "ChatGPT Business, Enterprise and Edu can now answer from Fabric, alongside Claude and Copilot, with Fabric's cards and charts in the chat. A ChatGPT admin adds it once, and each person signs in with their own Fabric account. Setup steps are under Admin, then MCP.",
+      },
     ],
     enhancements: [
       {
@@ -51,7 +56,7 @@ export const monthlyReleaseNotes: MonthlyReleaseNote[] = [
       {
         title: "Quotes stay in Fabric",
         description:
-          "Quotes appear only on the Recommendations tab. AskFabric, Claude and Copilot, the PDF report and the change plan leave them out, and a quote disappears if its contribution is deleted or moved.",
+          "Quotes appear only on the Recommendations tab. AskFabric, connected assistants, the PDF report and the change plan leave them out, and a quote disappears if its contribution is deleted or moved.",
       },
     ],
   },
