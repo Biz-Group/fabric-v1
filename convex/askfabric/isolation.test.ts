@@ -119,7 +119,7 @@ async function askContent(ctx: MutationCtx, orgId: string, userId: Id<"users">, 
   await ctx.db.insert("askSuggestions", {
     clerkOrgId: orgId,
     userId,
-    prompts: [{ text: `${marker} prompt`, category: "orgWide" }],
+    prompts: [{ text: `${marker} prompt`, category: "orgWide", topic: "friction" }],
     signals: [],
     generatedAt: Date.now(),
     lastVisitedAt: Date.now(),
@@ -127,7 +127,7 @@ async function askContent(ctx: MutationCtx, orgId: string, userId: Id<"users">, 
   // The org default set, read by members without their own.
   await ctx.db.insert("askSuggestions", {
     clerkOrgId: orgId,
-    prompts: [{ text: `${marker} default prompt`, category: "orgWide" }],
+    prompts: [{ text: `${marker} default prompt`, category: "orgWide", topic: "friction" }],
     signals: [],
     generatedAt: Date.now(),
   });

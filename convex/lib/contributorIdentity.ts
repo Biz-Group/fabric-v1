@@ -113,6 +113,22 @@ export function contributorKeysFor(
   ]);
 }
 
+/**
+ * Turns a name written in model text into a key in the same space as
+ * `contributorKeysFor(rows)`, folded into the account those rows tie the name
+ * to. A fallback for when a `Conv. N` reference cannot be resolved: a name is
+ * weaker evidence of who someone is than a reference to their contribution.
+ */
+export function nameKeyResolver(
+  rows: ReadonlyArray<ContributorIdentityRow>,
+): (name: string) => string | null {
+  const aliases = accountAliases(rows);
+  return (name) => {
+    const key = nameKey(name);
+    return key ? (aliases.get(key) ?? key) : null;
+  };
+}
+
 /** Distinct people across a set of contributions. */
 export function countDistinctContributors(
   rows: ReadonlyArray<ContributorIdentityRow>,

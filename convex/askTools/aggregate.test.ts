@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import type { Doc, Id } from "../_generated/dataModel";
 import type { FlowNode, ProcessFlow } from "../lib/insightsDerivations";
 import { isManualRework, mentions, normalizeKey, termOverlap } from "../lib/askNormalize";
+import { nameKeyResolver } from "../lib/contributorIdentity";
 import type { ConversationEvidence, ScopeEvidence } from "./evidence";
 import { matchHandoffs, matchUsage } from "./graph";
 import { HELP_ARTICLES } from "./helpCorpus.generated";
@@ -65,7 +66,7 @@ function contribution(p: Doc<"processes">, id: string, who: string, evidence: Pa
   };
 }
 
-function evidence(flows: ReturnType<typeof flowFor>[], contributions: ReturnType<typeof contribution>[] = []): ScopeEvidence {
+function evidence(flows: ScopeEvidence["flows"], contributions: ReturnType<typeof contribution>[] = []): ScopeEvidence {
   const processById = new Map<Id<"processes">, Doc<"processes">>();
   for (const f of flows) processById.set(f.process._id, f.process);
   for (const c of contributions) processById.set(c.conversation.processId, processById.get(c.conversation.processId) ?? process(c.conversation.processId, "P"));
@@ -128,7 +129,7 @@ describe("rankSignals scoring (FR-1.14)", () => {
     const friction = ranked.get("friction")!;
     const rekey = friction.find((item) => normalizeKey(item.text) === normalizeKey("Re-keying into the ERP"))!;
     expect(rekey.processes.size).toBe(2);
-    expect(rekey.contributors).toEqual(new Set(["ana", "bo", "cy"]));
+    expect(rekey.contributors).toEqual(new Set(["name:ana", "name:bo", "name:cy"]));
     // 3 × 2 processes + 2 × 3 contributors + corroborated (3).
     expect(scoreOf(rekey)).toBe(15);
     expect(friction[0]).toBe(rekey);
@@ -151,6 +152,54 @@ describe("rankSignals scoring (FR-1.14)", () => {
     const onlyBottlenecks = collectSignals(new Set(["bottleneck"] as const), scope, []);
     expect([...onlyBottlenecks.keys()]).toEqual(["bottleneck"]);
     expect(onlyBottlenecks.get("bottleneck")![0].text).toBe("Build schedule");
+  });
+});
+
+describe("rankSignals counts people, not names", () => {
+  // Ana is interviewed under her account. The flow step names her; her own
+  // contribution's evidence says the same thing. One person, not two who
+  // corroborate each other.
+  const step = node("a", {
+    label: "Build schedule",
+    confidence: "medium",
+    painPoints: ["Re-keying into the ERP"],
+    sources: ["Ana Smith, Conv. 1"],
+  });
+  const own = contribution(dispatch, "k1", "Ana Smith", { frictionPoints: ["Re-keying into the ERP"] });
+  const friction = (scope: ScopeEvidence) =>
+    collectSignals(new Set(["friction"] as const), scope, []).get("friction")![0];
+
+  test("resolves a step's Conv. N to the contribution's person when the order is trusted", () => {
+    const scope = evidence([{ ...flowFor(dispatch, [step]), keysInOrder: [["user:ana"]] }], [own]);
+    scope.contributorKeysById = new Map([["k1" as Id<"conversations">, ["user:ana"]]]);
+    const item = friction(scope);
+    expect(item.contributors).toEqual(new Set(["user:ana"]));
+    // Medium step confidence (2), not raised to corroborated (3).
+    expect(item.evidenceWeight).toBe(2);
+  });
+
+  test("ignores the name the model wrote beside a trusted reference", () => {
+    const misspelt = { ...step, sources: ["Anna Smyth, Conv. 1", "Ana, Conv. 1"] };
+    const scope = evidence([{ ...flowFor(dispatch, [misspelt]), keysInOrder: [["user:ana"]] }]);
+    expect(friction(scope).contributors).toEqual(new Set(["user:ana"]));
+  });
+
+  test("falls back to the name, folded into the same account, when the order is not trusted", () => {
+    const scope = evidence([{ ...flowFor(dispatch, [step]), keysInOrder: null }], [own]);
+    scope.contributorKeysById = new Map([["k1" as Id<"conversations">, ["user:ana"]]]);
+    scope.nameKey = nameKeyResolver([{ contributorName: "Ana Smith", userId: "ana" }]);
+    const item = friction(scope);
+    expect(item.contributors).toEqual(new Set(["user:ana"]));
+    expect(item.evidenceWeight).toBe(2);
+  });
+
+  test("still counts two different people as corroboration", () => {
+    const scope = evidence(
+      [{ ...flowFor(dispatch, [{ ...step, sources: ["Ana Smith, Conv. 1", "Bo, Conv. 2"] }]), keysInOrder: [["user:ana"], ["user:bo"]] }],
+    );
+    const item = friction(scope);
+    expect(item.contributors).toEqual(new Set(["user:ana", "user:bo"]));
+    expect(item.evidenceWeight).toBe(3);
   });
 });
 

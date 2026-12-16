@@ -12,7 +12,7 @@ import {
   scopeRecommendationsText,
 } from "./recommendations";
 import {
-  conversationContributor,
+  conversationContributors,
   loadScopeEvidence,
   nodeContributors,
   type ScopeEvidence,
@@ -177,11 +177,12 @@ export function collectSignals(
 ): Map<Signal, SignalItem[]> {
   const c = collector();
 
-  for (const { process, flow, nodes } of evidence.flows) {
+  for (const { process, flow, nodes, keysInOrder } of evidence.flows) {
     const pid = process._id;
+    const people = (node: FlowNode) => nodeContributors(node, keysInOrder, evidence.nameKey);
     const nodeWeight = (node: FlowNode) => CONFIDENCE_WEIGHT[node.confidence];
     for (const node of nodes) {
-      const who = nodeContributors(node);
+      const who = people(node);
       if (wanted.has("bottleneck") && node.isBottleneck) {
         c.add("bottleneck", node.label, nodeRef(pid, process.name, node, `${node.label}${node.painPoints[0] ? `: ${node.painPoints[0]}` : ""}`), {
           processIds: [pid],
@@ -233,7 +234,7 @@ export function collectSignals(
           node
             ? nodeRef(pid, process.name, node, node.label)
             : { source: sources.entity("process", pid), processName: process.name, text: named },
-          { processIds: [pid], contributors: node ? nodeContributors(node) : [], weight: 2 },
+          { processIds: [pid], contributors: node ? people(node) : [], weight: 2 },
         );
       }
     }
@@ -245,7 +246,7 @@ export function collectSignals(
         if (normalizeKey(from) === normalizeKey(to)) continue;
         c.add("handoff", `${from} → ${to}`, nodeRef(pid, process.name, handoff.target, `${from} → ${to} (${handoff.source.label} → ${handoff.target.label})`), {
           processIds: [pid],
-          contributors: [...nodeContributors(handoff.source), ...nodeContributors(handoff.target)],
+          contributors: [...people(handoff.source), ...people(handoff.target)],
           weight: CONFIDENCE_WEIGHT[handoff.target.confidence],
         });
       }
@@ -274,7 +275,7 @@ export function collectSignals(
       processName,
       text: `${text} (${conversation.contributorName})`,
     });
-    const who = [conversationContributor(conversation)];
+    const who = conversationContributors(conversation, evidence);
     for (const friction of found.frictionPoints) {
       if (wanted.has("friction")) c.add("friction", friction, ref(friction), { processIds: [pid], contributors: who, weight: 2 });
       if (wanted.has("manualRework") && isManualRework(friction)) {

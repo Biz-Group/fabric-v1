@@ -192,8 +192,8 @@ describe("Recommendations tab", () => {
     expect(html).toContain("Reported by a contributor");
     expect(html).toContain("Requests waiting on the manager");
     expect(html).toContain("Shortlist");
-    // Earlier suggestions are a comparison the user opts into.
-    expect(html).toContain("Compare with 1 earlier automation suggestion");
+    // Once recommendations are published, the earlier suggestions are gone.
+    expect(html).not.toContain("earlier automation suggestion");
     expect(html).not.toContain("Supplier Database Migration");
   });
 

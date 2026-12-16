@@ -47,7 +47,7 @@ import { answerText, chosenOption, displayParts, errorMessage, type MessageStatu
 type Thread = NonNullable<FunctionReturnType<typeof api.ask.getThread>>;
 type ThreadMessage = Thread["messages"][number];
 
-type StarterPrompt = { text: string; topic?: SuggestionTopic };
+type StarterPrompt = { text: string; topic: SuggestionTopic };
 
 /**
  * Shown only until the first stored set exists (FR-6.3): the org-wide seed
@@ -360,7 +360,7 @@ export function AskConversation({
                     </li>
                   ))}
                 {prompts?.map((prompt) => {
-                  const topic = prompt.topic ? TOPIC[prompt.topic] : null;
+                  const topic = TOPIC[prompt.topic];
                   return (
                     <li key={prompt.text}>
                       <button
@@ -368,12 +368,10 @@ export function AskConversation({
                         className="flex h-full w-full flex-col gap-1.5 rounded-lg border bg-background p-3 text-left text-sm text-foreground transition-colors hover:border-org-accent-border hover:bg-org-accent-subtle focus-visible:outline-2 focus-visible:outline-ring"
                         onClick={() => void send(prompt.text)}
                       >
-                        {topic && (
-                          <span className="flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
-                            <topic.icon className="size-3.5 text-org-accent" aria-hidden />
-                            {topic.label}
-                          </span>
-                        )}
+                        <span className="flex items-center gap-1.5 text-2xs font-semibold tracking-wide text-muted-foreground uppercase">
+                          <topic.icon className="size-3.5 text-org-accent" aria-hidden />
+                          {topic.label}
+                        </span>
                         {prompt.text}
                       </button>
                     </li>

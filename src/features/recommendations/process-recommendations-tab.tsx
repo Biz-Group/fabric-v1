@@ -92,7 +92,6 @@ export function ProcessRecommendationsTab({
 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [showDetailOnMobile, setShowDetailOnMobile] = useState(false);
-  const [compareEarlier, setCompareEarlier] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // The list and detail sit side by side once the detail panel (not the
@@ -121,14 +120,14 @@ export function ProcessRecommendationsTab({
     0,
   );
   // Before anything has been published, the earlier suggestions are all there
-  // is; afterwards they are a comparison the user opts into.
-  const showLegacy = legacy.length > 0 && (!everPublished || compareEarlier);
-  const selectable = [
-    ...(everPublished ? flattenNodes(groups.open) : []),
-    ...(everPublished ? flattenNodes(groups.dismissed) : []),
-    ...(everPublished ? flattenNodes(groups.earlier) : []),
-    ...(showLegacy ? legacy : []),
-  ];
+  // is; once recommendations are published they are no longer shown.
+  const selectable = everPublished
+    ? [
+        ...flattenNodes(groups.open),
+        ...flattenNodes(groups.dismissed),
+        ...flattenNodes(groups.earlier),
+      ]
+    : legacy;
 
   // Derived, not synced: a refresh that drops the selected recommendation
   // falls back to the first one on the next render, with no window where the
@@ -279,7 +278,7 @@ export function ProcessRecommendationsTab({
   }
 
   // --- Published, and the honest answer was "nothing to change" ---
-  if (everPublished && current.length === 0 && earlier.length === 0 && !showLegacy) {
+  if (everPublished && current.length === 0 && earlier.length === 0) {
     return (
       <div className="flex min-h-0 flex-col">
         <Banners
@@ -306,13 +305,6 @@ export function ProcessRecommendationsTab({
               )
             }
           />
-          {legacy.length > 0 ? (
-            <div className="mt-4 text-center">
-              <Button size="sm" variant="ghost" onClick={() => setCompareEarlier(true)}>
-                Compare with {pluralize(legacy.length, "earlier automation suggestion")}
-              </Button>
-            </div>
-          ) : null}
         </TabShell>
       </div>
     );
@@ -390,29 +382,6 @@ export function ProcessRecommendationsTab({
                 nodes={groups.earlier}
                 {...rowProps}
               />
-              {legacy.length > 0 ? (
-                <div className="border-t px-4 py-3">
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    className="-ml-2 h-auto px-2 py-1 text-xs"
-                    aria-pressed={compareEarlier}
-                    onClick={() => setCompareEarlier((value) => !value)}
-                  >
-                    {compareEarlier ? "Hide" : "Compare with"}{" "}
-                    {pluralize(legacy.length, "earlier automation suggestion")}
-                  </Button>
-                </div>
-              ) : null}
-              {showLegacy ? (
-                <Group
-                  title="Earlier automation suggestions"
-                  description="Made before recommendations covered non-technical changes."
-                  nodes={legacyNodes}
-                  defaultOpen
-                  {...rowProps}
-                />
-              ) : null}
             </>
           ) : (
             <>
@@ -625,12 +594,11 @@ function Group({
   title,
   description,
   nodes,
-  defaultOpen = false,
   ...rowProps
-}: RowListProps & { title: string; description?: string; defaultOpen?: boolean }) {
+}: RowListProps & { title: string; description?: string }) {
   if (nodes.length === 0) return null;
   return (
-    <Collapsible defaultOpen={defaultOpen} className="border-t">
+    <Collapsible className="border-t">
       <CollapsibleTrigger className="group flex w-full items-center gap-1.5 px-4 py-2.5 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-ring-inset">
         <ChevronRight className="size-3 transition-transform group-data-[panel-open]:rotate-90" />
         {title} ({nodes.length})

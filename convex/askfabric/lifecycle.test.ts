@@ -6,7 +6,7 @@ import type { Id } from "../_generated/dataModel";
 import type { MutationCtx } from "../_generated/server";
 import schema from "../schema";
 import { userErrorMessageOf } from "../lib/userError";
-import { buildEntitySuggestions, buildSuggestions, topicForStoredPrompt } from "./suggestions";
+import { buildEntitySuggestions, buildSuggestions } from "./suggestions";
 
 const modules = import.meta.glob("/convex/**/*.ts");
 const ORG = "org_ask_lifecycle";
@@ -314,7 +314,7 @@ describe("starter prompts (FR-6)", () => {
     expect(prompts.length).toBeLessThanOrEqual(6);
   });
 
-  test("every prompt has a topic, and a stored prompt without one maps back to the same topic", () => {
+  test("every prompt has a topic", () => {
     const inputs = {
       completedContributions: 12,
       hasSystems: true,
@@ -331,10 +331,6 @@ describe("starter prompts (FR-6)", () => {
     expect(new Set(prompts.map((p) => p.topic))).toEqual(
       new Set(["friction", "biggestMoves", "bottlenecks", "keyPersonRisk", "handoffs", "gaps", "whatsNew", "systems", "coverage", "usingFabric"]),
     );
-    for (const prompt of prompts) {
-      expect(topicForStoredPrompt({ text: prompt.text, category: prompt.category }), prompt.text).toBe(prompt.topic);
-    }
-    expect(topicForStoredPrompt({ text: "Something no template writes?", category: "orgWide" })).toBeNull();
   });
 
   test("an empty org gets help prompts written for the role (FR-6.5)", () => {

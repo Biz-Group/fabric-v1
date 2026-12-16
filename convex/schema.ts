@@ -1847,8 +1847,7 @@ export default defineSchema({
       v.object({
         text: v.string(),
         category: askSuggestionCategoryValidator,
-        // Optional only until migrations:backfillAskSuggestionTopics has run.
-        topic: v.optional(askSuggestionTopicValidator),
+        topic: askSuggestionTopicValidator,
       }),
     ),
     // Org default row only: what answers can draw on, for the new-thread page.

@@ -167,33 +167,3 @@ export function buildEntitySuggestions(inputs: EntitySuggestionInputs): Suggesti
   }
   return prompts.slice(0, ENTITY_SUGGESTIONS);
 }
-
-/**
- * The topic of a prompt stored before topics existed, from its category and
- * the template it came from. Null for text no template produces.
- */
-export function topicForStoredPrompt(prompt: { text: string; category: SuggestionCategory }): SuggestionTopic | null {
-  switch (prompt.category) {
-    case "help":
-      return "usingFabric";
-    case "whatsNew":
-      return "whatsNew";
-    case "department":
-      return "gaps";
-    case "entitySignal": {
-      for (const signal of Object.keys(SIGNAL_PHRASE) as Array<keyof typeof SIGNAL_PHRASE>) {
-        if (prompt.text.startsWith(`What's behind ${SIGNAL_PHRASE[signal]} in `)) return SIGNAL_TOPIC[signal];
-      }
-      return null;
-    }
-    case "orgWide": {
-      const byText: Record<string, SuggestionTopic> = {
-        [FRICTION_PROMPT]: "friction",
-        [MOVES_PROMPT]: "biggestMoves",
-        [SYSTEMS_PROMPT]: "systems",
-        [COVERAGE_PROMPT]: "coverage",
-      };
-      return byText[prompt.text] ?? null;
-    }
-  }
-}

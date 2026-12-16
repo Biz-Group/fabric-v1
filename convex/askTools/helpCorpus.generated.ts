@@ -3,7 +3,7 @@
 import type { HelpArticle } from "./helpCorpusBuild";
 
 /** Left out while REVIEW-NOTES.md has open items for them. */
-export const EXCLUDED_HELP_ARTICLES: readonly string[] = ["askfabric-extras"];
+export const EXCLUDED_HELP_ARTICLES: readonly string[] = [];
 
 export const HELP_ARTICLES: readonly HelpArticle[] = [
   {
@@ -75,6 +75,30 @@ export const HELP_ARTICLES: readonly HelpArticle[] = [
       "roles-and-permissions"
     ],
     "body": "AskFabric answers questions about how your organisation works from the contributions, overviews and process flows you can see in Fabric, and links every claim to its evidence.\n\n## Asking a question\n\nOpen **AskFabric** in the sidebar and type a question, or pick a suggested one. To point at a process, department or function, type **@** or press the **@** button and pick it.\n\nA status line shows what AskFabric is doing. When the answer arrives, its steps fold into a line you can open. The stop button ends an answer early and keeps what it wrote. If an answer fails, press **Retry**.\n\n## Checking the sources\n\nEach claim carries a numbered source. Hover over it, or tap it on a phone, to read the quoted evidence. Follow it to the finding, flow step, contribution or transcript line it came from. The **Sources** list under each answer groups them. A source reads \"Source no longer available\" if what it quoted was deleted.\n\n## What it will and won't do\n\n- It answers only from your workspace's evidence and Fabric's help, never from general knowledge.\n- It says how much of the organisation its answer covers.\n- Fabric holds no financial data, so \"impact\" is judged from the evidence: how many processes and people a problem affects.\n- It doesn't profile, rank or judge individual people, or recommend products or vendors.\n- It sees only what you can see.\n\n## Your threads\n\nEach conversation is a thread in the side panel, or under **Threads** on a phone. Threads are private to you; admins can't read them. From a thread's menu you can rename, pin (up to 10), archive or delete it. If you leave a workspace, your threads there are deleted.\n\n## Daily limits during the beta\n\nEach person can ask 10 questions a day, and each workspace 100. Failed answers don't count, and the limits reset at midnight Gulf time. With 5 or fewer left, the line under the question box says how many. You can have one answer in progress at a time.\n\n## Under each answer\n\nThe copy button copies the answer with its sources listed. The speaker reads it aloud; press again to pause. Use the thumbs to rate it. If you mark it unhelpful, you can tick **Share this exchange with the Fabric team** and add a note. A shared exchange holds your question, the answer and the quoted content. It is kept for 90 days, and you can unshare it at any time.\n\n## For admins\n\n**Admin**, then **AskFabric**, shows questions, active users, ratings and error rates over 30 days, with counts per member and a list of ratings. It never shows anyone's questions or answers."
+  },
+  {
+    "id": "askfabric-extras",
+    "title": "Cards, charts and asking from a page in AskFabric",
+    "summary": "The cards, flow snippets, charts, choices and contribution shortcuts that can follow an AskFabric answer, and how to ask about the page you're on.",
+    "audience": [
+      "viewer",
+      "contributor",
+      "admin"
+    ],
+    "tags": [
+      "askfabric",
+      "cards",
+      "charts",
+      "flow",
+      "ask-about-this",
+      "beta"
+    ],
+    "related": [
+      "askfabric",
+      "reading-the-process-flow",
+      "insights-and-recommendations"
+    ],
+    "body": "Some AskFabric answers end with something you can open or use. It always comes after the full answer and adds to it; the answer still reads in full without it.\n\n## What can follow an answer\n\n- **Cards** for the processes, departments or functions an answer is about. Each card opens that page.\n- **A flow snippet** when a question is about one step: the step, with the steps just before and after it. Select a step, or **Open in Flow**, to open the Process Flow tab on it.\n- **A chart** when an answer compares counts, such as friction by process or coverage by department. Select a bar to open where it comes from. **Show as table** shows the same numbers as a table.\n- **A choice** when the name you used matches more than one thing. Pick one and AskFabric answers about it. A choice counts as a question.\n- **Ways to add evidence** when a process has little: **Start AI interview**, **Record a voice note** and **Upload files**. Only contributors and admins see these.\n\n## Always current\n\nCards, snippets and charts load when you view them, so they show today's data and only what you can see now. A chart says \"updated since this answer\" when its data has changed since the answer was written; the answer keeps the numbers it cited then.\n\nThe copy and speaker buttons use the answer text only.\n\n## Asking about what you're looking at\n\nOn a process, department or function page, press **Ask about this**. AskFabric opens a new thread about it, with a few suggested questions to start from.\n\nIn the workbench, the search box (**Ctrl K**, or **⌘ K** on a Mac) offers **Ask Fabric** once you've typed a few letters. It puts what you typed in the question box without sending it, so it doesn't use a question until you send it."
   },
   {
     "id": "contribute-ai-interview",
