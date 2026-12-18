@@ -1,134 +1,64 @@
-import { ArrowUpRight, Sparkles } from "lucide-react";
-import { ReleaseNotesMonthNav } from "@/features/release-notes/release-notes-month-nav";
+import { Suspense } from "react";
 import {
   monthlyReleaseNotes,
-  type MonthlyReleaseNote,
   type ReleaseNoteItem,
 } from "@/features/release-notes/release-notes-data";
+import {
+  ReleaseNotesFeed,
+  ReleaseNotesFeedFromUrl,
+  type ReleaseNoteEntry,
+  type ReleaseNoteMonth,
+  type ReleaseNoteType,
+} from "@/features/release-notes/release-notes-feed";
+import { releaseNoteImages } from "@/features/release-notes/release-notes-images";
 import styles from "@/features/release-notes/release-notes.module.css";
 
-function ReleaseList({ items }: { items: ReleaseNoteItem[] }) {
-  return (
-    <ol className={styles.releaseList}>
-      {items.map((item, index) => (
-        <li key={item.title} className={styles.releaseItem}>
-          <span className={styles.itemIndex} aria-hidden="true">
-            {String(index + 1).padStart(2, "0")}
-          </span>
-          <div>
-            <h4 className={styles.itemTitle}>{item.title}</h4>
-            <p className={styles.itemDescription}>{item.description}</p>
-          </div>
-        </li>
-      ))}
-    </ol>
-  );
+function slugify(text: string) {
+  return text
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "");
 }
 
-function ReleaseSection({
-  title,
-  items,
-  tone,
-}: {
-  title: string;
-  items: ReleaseNoteItem[];
-  tone: "feature" | "enhancement";
-}) {
-  const Icon = tone === "feature" ? Sparkles : ArrowUpRight;
+// One timeline entry per item, newest month first, new features before
+// enhancements. The month headline and summary stay in the data but are not
+// shown on the page.
+const entries: ReleaseNoteEntry[] = monthlyReleaseNotes.flatMap((release) => {
+  const toEntry =
+    (type: ReleaseNoteType) =>
+    (item: ReleaseNoteItem): ReleaseNoteEntry => ({
+      id: `${release.id}--${slugify(item.title)}`,
+      monthId: release.id,
+      monthLabel: `${release.month} ${release.year}`,
+      dateLabel: `${release.shortMonth} ${release.year}`,
+      dateTime: `${release.year}-${release.monthNumber}`,
+      type,
+      areas: item.areas,
+      image: item.image ? releaseNoteImages[item.image] : undefined,
+      title: item.title,
+      description: item.description,
+    });
+  return [
+    ...release.newFeatures.map(toEntry("feature")),
+    ...release.enhancements.map(toEntry("enhancement")),
+  ];
+});
 
-  return (
-    <section className={styles.updateSection} data-tone={tone}>
-      <header className={styles.sectionHeader}>
-        <span className={styles.sectionIcon} aria-hidden="true">
-          <Icon />
-        </span>
-        <h3>{title}</h3>
-        <span className={styles.sectionCount}>{items.length}</span>
-      </header>
-      <ReleaseList items={items} />
-    </section>
-  );
-}
-
-function MonthRelease({
-  release,
-  latest,
-}: {
-  release: MonthlyReleaseNote;
-  latest: boolean;
-}) {
-  return (
-    <article
-      id={release.id}
-      className={styles.release}
-      data-latest={latest ? "true" : undefined}
-    >
-      <header className={styles.releaseHeader}>
-        <time
-          className={styles.dateLockup}
-          dateTime={`${release.year}-${release.monthNumber}`}
-        >
-          <span className={styles.dateCopy}>
-            {release.shortMonth}
-            <span>{release.year}</span>
-          </span>
-        </time>
-        <div className={styles.releaseIntro}>
-          {latest ? (
-            <span className={styles.latestTag}>
-              <span aria-hidden="true" />
-              Latest release
-            </span>
-          ) : null}
-          <h2>{release.headline}</h2>
-          <p>{release.summary}</p>
-        </div>
-      </header>
-
-      <div className={styles.updatesGrid}>
-        <ReleaseSection
-          title="New features"
-          items={release.newFeatures}
-          tone="feature"
-        />
-        <ReleaseSection
-          title="Enhancements"
-          items={release.enhancements}
-          tone="enhancement"
-        />
-      </div>
-    </article>
-  );
-}
+const months: ReleaseNoteMonth[] = monthlyReleaseNotes.map((release) => ({
+  id: release.id,
+  label: `${release.month} ${release.year}`,
+}));
 
 export function ReleaseNotes() {
-  const monthLinks = monthlyReleaseNotes.map(
-    ({ id, shortMonth, year }) => ({
-      id,
-      shortMonth,
-      year,
-    }),
-  );
-
   return (
-    <div className={styles.journal}>
-      <div className={styles.journalLayout}>
-        <ReleaseNotesMonthNav months={monthLinks} />
-
-        <section className={styles.archive} aria-label="Monthly releases">
-          {monthlyReleaseNotes.map((release, index) => (
-            <MonthRelease
-              key={release.id}
-              release={release}
-              latest={index === 0}
-            />
-          ))}
-          <footer className={styles.archiveEnd}>
-            <span aria-hidden="true" />
-            <p>That&apos;s the full story so far.</p>
-          </footer>
-        </section>
-      </div>
+    <div className={styles.page}>
+      <Suspense
+        fallback={
+          <ReleaseNotesFeed entries={entries} months={months} params={null} />
+        }
+      >
+        <ReleaseNotesFeedFromUrl entries={entries} months={months} />
+      </Suspense>
     </div>
   );
 }
