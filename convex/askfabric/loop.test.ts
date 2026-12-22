@@ -4,7 +4,9 @@ import { ASK_TOOLS } from "../askTools/catalog";
 import { RESULT_DETAILS_SOURCE, searchResult, sources, type AskToolResult } from "../askTools/results";
 import type { AskMessagePart } from "../lib/askSchema";
 import {
+  ANSWER_MISSING,
   ANSWER_STILL_DUE,
+  LOOKUPS_OVER,
   MAX_DISPLAYS,
   MAX_MODEL_CALLS,
   QUESTION_STILL_DUE,
@@ -264,6 +266,42 @@ describe("the AskFabric tool loop", () => {
     expect(h.scripted.requests.at(-1)!.toolChoice).toBe("none");
     expect(outcome.status).toBe("complete");
     expect(outcome.quality.stopReason).toBe("stepCap");
+    // The model can't see the cap, so the last tool results say so, once.
+    expect(JSON.stringify(h.scripted.requests.at(-1)!.messages).split(LOOKUPS_OVER)).toHaveLength(2);
+    expect(JSON.stringify(h.scripted.requests.at(-2)!.messages)).not.toContain(LOOKUPS_OVER);
+  });
+
+  test("a turn that ends without text is asked once more, with tools off", async () => {
+    const h = harness([
+      { content: [coverageCall()] },
+      { content: [{ type: "thinking", thinking: "", signature: "s" }] },
+      { content: [{ type: "text", text: "Coverage is 9 of 14." }] },
+    ]);
+    const outcome = await h.run();
+    expect(outcome.status).toBe("complete");
+    expect(outcome.parts.at(-1)).toEqual({ type: "text", text: "Coverage is 9 of 14." });
+    expect(h.scripted.requests.at(-1)!.toolChoice).toBe("none");
+    expect(h.scripted.requests.at(-1)!.messages.at(-1)).toMatchObject({ role: "user", content: [{ text: ANSWER_MISSING }] });
+    expect(outcome.quality.modelCalls).toBe(3);
+  });
+
+  test("a blank message under a picker is asked for the question, not an answer", async () => {
+    const picker = { type: "tool_use", id: "toolu_pick", name: "show", input: { kind: "choices", nodeId: "", refs: ["p1", "p2"] } };
+    const h = harness([{ content: [lookup()] }, { content: [picker] }, { content: [] }, { content: [{ type: "text", text: "Which one do you mean?" }] }], {
+      runTool: async () => PROCESSES,
+    });
+    const outcome = await h.run();
+    expect(outcome.status).toBe("complete");
+    expect(h.scripted.requests.at(-1)!.messages.at(-1)).toMatchObject({ role: "user", content: [{ text: QUESTION_STILL_DUE }] });
+  });
+
+  test("a turn that never writes an answer is an error, not a blank answer", async () => {
+    const h = harness([{ content: [coverageCall()] }, { content: [] }, { content: [] }]);
+    const outcome = await h.run();
+    expect(outcome).toMatchObject({ status: "error", errorReason: "modelError" });
+    expect(outcome.parts.some((p) => p.type === "text")).toBe(false);
+    // An empty assistant message would be rejected, so it isn't sent back.
+    expect(h.scripted.requests.at(-1)!.messages.every((m) => (m as { content: unknown[] }).content.length > 0)).toBe(true);
   });
 
   test("turns tools off near the deadline, and stops past it", async () => {
@@ -345,6 +383,28 @@ describe("the AskFabric tool loop", () => {
     test("reports a refusal", async () => {
       const h = harness([{ content: [{ type: "text", text: "" }], stopReason: "refusal" }]);
       expect(await h.run()).toMatchObject({ status: "error", errorReason: "refusal" });
+    });
+
+    test("discards output that failed schema enforcement and asks again", async () => {
+      const failed = { content: [{ type: "text", text: "Half an ans" }, coverageCall()], stopReason: "schema_enforcement_failed" };
+      const h = harness([failed, { content: [{ type: "text", text: "Answer." }] }]);
+      const outcome = await h.run();
+      expect(outcome.status).toBe("complete");
+      expect(outcome.parts.at(-1)).toEqual({ type: "text", text: "Answer." });
+      expect(outcome.telemetry).toEqual([]);
+      expect(outcome.quality.modelCalls).toBe(2);
+      // Both calls were billed, and the failed one never reached the history.
+      expect(outcome.usage.inputTokens).toBe(200);
+      expect(h.scripted.requests[1].messages).toEqual(h.scripted.requests[0].messages);
+    });
+
+    test("reports a model error when schema enforcement fails twice", async () => {
+      const failed = { content: [{ type: "text", text: "Half an ans" }], stopReason: "schema_enforcement_failed" };
+      const h = harness([failed, failed]);
+      const outcome = await h.run();
+      expect(outcome).toMatchObject({ status: "error", errorReason: "modelError" });
+      expect(outcome.parts.some((part) => part.type === "text")).toBe(false);
+      expect(h.scripted.callCount()).toBe(2);
     });
 
     test("keeps a truncated answer and labels it", async () => {

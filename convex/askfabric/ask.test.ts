@@ -335,7 +335,8 @@ describe("runTurn", () => {
       role: "user",
       content: [{ type: "text", text: "How much have we covered?", cache_control: { type: "ephemeral" } }],
     });
-    expect(messages[1]).toEqual({ role: "assistant", content: "Half the processes have contributions.[[cite:1]]" });
+    // Without its citation marker, which the model would copy.
+    expect(messages[1]).toEqual({ role: "assistant", content: "Half the processes have contributions." });
     expect(JSON.stringify(messages[2])).toContain("And since then?");
     const titles = (await s.t.run((ctx) => ctx.db.query("aiUsageEvents").collect())).filter((r) => r.operation === "askfabric.title");
     expect(titles).toHaveLength(1);

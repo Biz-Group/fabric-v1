@@ -7,7 +7,8 @@ import { withBritishEnglish } from "../lib/aiLanguage";
  */
 
 export const FOLLOW_UP_COUNT = 3;
-export const FOLLOW_UP_MAX_TOKENS = 200;
+/** The questions take about 65 tokens; the rest is room for thinking, which can't be turned off. */
+export const FOLLOW_UP_MAX_TOKENS = 2_000;
 const MAX_ANSWER_CHARS = 6_000;
 const MAX_QUESTION_CHARS = 1_000;
 const MAX_LENGTH = 120;

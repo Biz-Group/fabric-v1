@@ -1,5 +1,6 @@
 import { estimateTokens } from "../askTools/results";
 import type { OrgHierarchy } from "../askTools/scope";
+import { stripCitationMarkers } from "./parts";
 
 /**
  * Context assembly (FR-2.6, FR-2.7). The order is fixed for prompt caching:
@@ -154,8 +155,9 @@ export function displayNote(
 
 /**
  * Earlier turns as plain text, oldest first (FR-2.7): the user's words and the
- * assistant's answer with citation markers, plus a note per component it
- * showed. No per-turn context, tool calls, tool results or thinking is
+ * assistant's answer, plus a note per component it showed. Citation markers
+ * are left out: the model copied them into new answers as if they were
+ * citations (found on Sonnet 5.6, 2026-12-22). No per-turn context, tool calls, tool results or thinking is
  * replayed, so nothing earlier carries a thinking block or an unanswered tool
  * call. The oldest turns go first once the history passes its cap.
  */
@@ -163,7 +165,7 @@ export function buildHistoryMessages(turns: HistoryTurn[]): unknown[] {
   const kept: HistoryTurn[] = [];
   let tokens = 0;
   const answer = (turn: HistoryTurn) => {
-    const text = turn.assistant?.trim() || "(This answer did not finish.)";
+    const text = stripCitationMarkers(turn.assistant ?? "").trim() || "(This answer did not finish.)";
     return turn.shown?.length ? `${text}\n\n${turn.shown.join("\n")}` : text;
   };
   for (const turn of [...turns].reverse()) {

@@ -388,7 +388,7 @@ export const ASK_TOOLS: readonly RegisteredAskTool[] = [
     description: [
       "Show a component under your message instead of fetching data. It returns a short acknowledgement, never data; never cite it. Use ids exactly as a tool returned them or the workspace contents list them. Kinds:",
       `- "entities": cards for 2 to ${MAX_DISPLAY_REFS} functions, departments or processes your answer is about, most relevant first. Each card shows the entity's current name, path, overview headline and counts, and opens its page.`,
-      `- "choices": when the name the user used matches several entities, 2 to ${MAX_CHOICES} of them as buttons, best match first. Write one short sentence asking which they mean, then call this, and don't answer yet: their choice comes back as their next message.`,
+      `- "choices": when the name the user used matches several entities, 2 to ${MAX_CHOICES} of them as buttons, best match first. Call this, then write one short sentence asking which they mean, and don't answer yet: their choice comes back as their next message.`,
       '- "contribute": a card for adding a contribution to one process (Start AI interview, Record a voice note, Upload files), when your answer is about that process and its evidence is thin. Pass that one process in refs. It shows only to members who can contribute.',
       `- "flow": one step of a process flow with the steps directly before and after it, when your answer is about a specific step and what happens around it (its handoffs, what feeds it, where it leads). Pass the process in refs and the step's id, as getProcessFlow or getFlowNode gave it, in nodeId.`,
       '- Charts, each counted live for one scope: pass one function, department or process id in refs, or none for the whole organisation. Use one only when your answer compares the counts it shows, and still state and cite the counts in your text:',
@@ -396,7 +396,7 @@ export const ASK_TOOLS: readonly RegisteredAskTool[] = [
       '  - "contributionsOverTime": completed contributions per week, by recorded date.',
       '  - "coverageByDepartment": processes with and without contributions, per department.',
       '  - "systemFriction": systems by the pain points evidenced against them (listSystems), with manual re-keying apart.',
-      'For every kind except "choices", write your full, cited answer first, then call this in the same response as its last step: your answer ends where you call it, and the component replaces no part of it.',
+      'Call this before you write your answer, on its own or together with your last lookups. Then write your message in full, with every claim cited, and call nothing after it: text written before a tool call never reaches the user, and the component replaces no part of the answer.',
       'nodeId is "" for every kind except "flow".',
     ].join("\n"),
     input: showInput,

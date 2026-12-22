@@ -56,6 +56,23 @@ describe("token pricing", () => {
     ).toEqual({ costMicroUsd: 11_000, priceVersion: PRICE_VERSION });
   });
 
+  test("prices Sonnet 5.6 cache reads at 0.05x of input", () => {
+    // 1M in ($2.00) + 1M cache reads ($0.10) + 1M cache writes ($2.50) + 1M out ($10.00).
+    expect(
+      priceTokenUsage(FOUNDRY_CLAUDE, "foundry:claude-sonnet-5-6@2", {
+        inputTokens: 1_000_000,
+        outputTokens: 1_000_000,
+        cachedReadTokens: 1_000_000,
+        cacheWriteTokens: 1_000_000,
+      }),
+    ).toMatchObject({ costMicroUsd: 14_600_000 });
+  });
+
+  test("prices Sonnet 5.5, which AskFabric runs on", () => {
+    const usage = { inputTokens: 1_000, outputTokens: 1_000 };
+    expect(priceTokenUsage(FOUNDRY_CLAUDE, "foundry:claude-sonnet-5-5@2", usage).priceVersion).toBe(PRICE_VERSION);
+  });
+
   test("reprices the whole Haiku 5.5 call once the prompt passes 100k", () => {
     // Cache reads count toward the threshold: 90,000 uncached + 20,000 cached
     // is a 110k prompt, so input, cache reads AND output all move to the

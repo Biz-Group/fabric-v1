@@ -934,7 +934,8 @@ export async function executeTurn(ctx: ActionCtx, args: TurnArgs, options: TurnO
         const result = await model.complete({
           system: withBritishEnglish("You write titles for chat threads. Reply with a title of six words or fewer, nothing else."),
           user: `Question: ${context.question.slice(0, 1_000)}`,
-          maxTokens: 30,
+          // A title is about 15 tokens; the rest is room for thinking.
+          maxTokens: 1_000,
         });
         return { ...result, finishReason: result.stopReason };
       });

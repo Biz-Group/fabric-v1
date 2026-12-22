@@ -110,7 +110,7 @@ export class TurnParts {
 
 /**
  * Inline marker for citation chip `n` in stored answer text. The UI renders
- * it as a chip; history replay keeps it so later turns can see what was cited.
+ * it as a chip. History replay leaves it out, so the model never sees one.
  */
 export function citationMarker(ordinal: number): string {
   return `[[cite:${ordinal}]]`;
@@ -147,7 +147,8 @@ export function answerFromBlocks(content: AskContentBlock[]): {
   for (const block of content) {
     if (block.type !== "text") continue;
     const { text: blockText, citations: blockCitations } = block as Extract<AskContentBlock, { type: "text" }>;
-    text += blockText;
+    // Only the API's citations count: a marker the model typed has no source.
+    text += stripCitationMarkers(blockText);
     const markers: number[] = [];
     for (const citation of blockCitations ?? []) {
       if (!citation.source) continue;

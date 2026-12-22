@@ -7,6 +7,7 @@ import { isHierarchyKind, parseFabricSource, type AskToolResult } from "../askTo
 import { toApiTools, type RegisteredAskTool } from "../askTools/registry";
 import {
   AskModelError,
+  SCHEMA_ENFORCEMENT_FAILED,
   type AskContentBlock,
   type AskFinalMessage,
   type AskModelClient,
@@ -32,12 +33,28 @@ export const PATCH_INTERVAL_MS = 250;
 export const CANCEL_POLL_MS = 1_000;
 /** Components per answer (D56), of which at most one picker. */
 export const MAX_DISPLAYS = 3;
-/** Appended to a display's acknowledgement when no answer text exists yet. */
+/**
+ * Appended to a display's acknowledgement when the step has no answer text,
+ * which is the usual case: the API returns text written before a tool call as
+ * thinking, so an answer always has to follow the last tool call.
+ */
 export const ANSWER_STILL_DUE =
-  "You haven't written your answer yet. Write it now in full, citing every claim as usual: the component sits under your answer and replaces none of it, so don't refer to it.";
+  "Now write your whole answer, citing every claim as usual. Nothing you wrote before this call reached the user, so leave nothing out: the component sits under your answer and replaces none of it, so don't refer to it.";
 /** The same, for a picker: the question is due, not an answer. */
 export const QUESTION_STILL_DUE =
   "Now write one short sentence asking which one the user means, and nothing else: don't answer until they choose.";
+
+/**
+ * Goes with the last tool results before a call that runs with tools off. The
+ * model can't see that limit: Sonnet 5.6 ended such turns without writing
+ * anything, probably because it still meant to look something up (found on dev,
+ * 2026-12-22). With a picker showing, the question is due instead.
+ */
+export const LOOKUPS_OVER =
+  "That was your last lookup: no more tools can be called this turn. Write your whole answer now from what you have, citing every claim as usual, and say what you couldn't check.";
+/** Asked once when a turn ends without any answer text. */
+export const ANSWER_MISSING =
+  "Your message had no text, so the user has seen nothing. Write your whole answer now from what you have, citing every claim as usual, and say what you couldn't check.";
 
 export type ErrorReason =
   | "modelError"
@@ -331,6 +348,10 @@ export async function runTurnLoop(deps: TurnDeps, input: TurnInput): Promise<Tur
       if (remaining <= 0) throw new TurnStopped("deadline");
       const toolsOff = step === MAX_MODEL_CALLS - 1 || remaining < TOOLS_OFF_MARGIN_MS;
       const stepStartedAt = deps.now();
+      const last = messages.at(-1) as { role: string; content: unknown } | undefined;
+      if (toolsOff && step > 0 && last && Array.isArray(last.content)) {
+        messages[messages.length - 1] = { ...last, content: [...last.content, { type: "text", text: parts.hasDisplay("choices") ? QUESTION_STILL_DUE : LOOKUPS_OVER }] };
+      }
 
       let final: AskFinalMessage;
       try {
@@ -347,6 +368,17 @@ export async function runTurnLoop(deps: TurnDeps, input: TurnInput): Promise<Tur
         final = await callModel(step, toolsOff);
       }
       addUsage(final);
+      // The output never matched a tool's schema: its text and tool calls are
+      // unusable, so it never joins the messages. Asking again can succeed.
+      if (final.stopReason === SCHEMA_ENFORCEMENT_FAILED && deadline - deps.now() > TOOLS_OFF_MARGIN_MS) {
+        modelCalls += 1;
+        final = await callModel(step, toolsOff);
+        addUsage(final);
+      }
+      if (final.stopReason === SCHEMA_ENFORCEMENT_FAILED) {
+        const error = new AskModelError("The model's output didn't match a tool's schema.", { requestId: final.requestId });
+        return finish("error", "error", "modelError", error);
+      }
       messages.push({ role: "assistant", content: final.content });
 
       if (final.stopReason === "refusal") {
@@ -358,9 +390,28 @@ export async function runTurnLoop(deps: TurnDeps, input: TurnInput): Promise<Tur
       );
 
       if (final.stopReason !== "tool_use" || toolUses.length === 0) {
-        const answer = answerFromBlocks(final.content);
+        let answer = answerFromBlocks(final.content);
+        // An empty message is never an answer: ask once more, then fail the
+        // turn, so the user can retry instead of reading a blank.
+        if (!answer.text && !isTokenLimitFinishReason(final.stopReason) && deadline - deps.now() > TOOLS_OFF_MARGIN_MS) {
+          // The API rejects an assistant message without content.
+          if (final.content.length === 0) messages.pop();
+          messages.push({ role: "user", content: [{ type: "text", text: parts.hasDisplay("choices") ? QUESTION_STILL_DUE : ANSWER_MISSING }] });
+          modelCalls += 1;
+          final = await callModel(step, true);
+          addUsage(final);
+          answer = answerFromBlocks(final.content);
+        }
         citations = answer.citations;
         parts.setAnswer(answer.text, deps.now());
+        if (final.stopReason === "refusal") {
+          parts.setAnswer("", deps.now());
+          return finish("error", "refusal", "refusal");
+        }
+        if (!answer.text && !isTokenLimitFinishReason(final.stopReason)) {
+          const error = new AskModelError(`The model returned no answer text (stop reason: ${final.stopReason}).`, { requestId: final.requestId });
+          return finish("error", "error", "modelError", error);
+        }
         if (isTokenLimitFinishReason(final.stopReason)) return finish("error", "max_tokens", "truncated");
         return finish("complete", toolsOff && step === MAX_MODEL_CALLS - 1 ? "stepCap" : "end_turn");
       }

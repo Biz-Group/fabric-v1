@@ -73,7 +73,8 @@ describe("history and per-turn context (FR-2.7)", () => {
     ]) as Array<{ role: string; content: string }>;
     expect(messages.map((m) => m.content)).toEqual([
       "Recent question",
-      "Recent answer[[cite:1]]",
+      // No markers: the model would copy them as if they were citations.
+      "Recent answer",
       "Stopped question",
       "(This answer did not finish.)",
     ]);

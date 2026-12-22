@@ -15,8 +15,11 @@ import { FOLLOW_UP_SYSTEM_PROMPT } from "./followUps";
 export const ASK_CALL_TIMEOUT_MS = 90_000;
 /** Per-call output ceiling. Thinking counts toward it; S2 found it is not reserved. */
 export const ASK_MAX_TOKENS = 16_000;
-/** S2 confirmed Foundry accepts this beta and reports dropped blocks. */
+/** S2 confirmed Foundry accepts this beta and reports dropped blocks; re-checked on Sonnet 5.6. */
 export const THINKING_BINDING_BETA = "thinking-binding-controls-2026-08-01";
+
+/** The model's output never matched a strict tool's schema (Sonnet 5.6 on). A 200, billed, with unusable content. */
+export const SCHEMA_ENFORCEMENT_FAILED = "schema_enforcement_failed";
 
 export type AskStreamEvent =
   | { type: "thinking_start" }
@@ -90,8 +93,9 @@ export interface AskModelClient {
     options: { signal: AbortSignal; onEvent: (event: AskStreamEvent) => void },
   ): Promise<AskFinalMessage>;
   /**
-   * A non-streamed call: without thinking for the thread title (FR-2.10), or
-   * with it for the eval judge (FR-10.3).
+   * A non-streamed call: at low effort for the thread title (FR-2.10) and
+   * follow-ups, or with `reasoning` for the eval judge (FR-10.3). Thinking
+   * can't be turned off, and it counts toward `maxTokens`.
    */
   complete(request: { system: string; user: string; maxTokens: number; reasoning?: boolean }): Promise<AskFinalMessage>;
 }
@@ -196,8 +200,9 @@ export function createFoundryAskClient(config: AskFabricConfig): AskModelClient 
           model: config.deployment,
           max_tokens: maxTokens,
           system,
-          // Sonnet 5.5 rejects `disabled`; `between_tools` is its off switch.
-          thinking: reasoning ? { type: "adaptive" } : { type: "between_tools" },
+          // Sonnet 5.6 has no off switch for thinking (`disabled` and
+          // `between_tools` both return a 400): low effort keeps it minimal.
+          thinking: { type: "adaptive" },
           output_config: { effort: reasoning ? (config.effort ?? "medium") : "low" },
           messages: [{ role: "user", content: user }],
         } as never);

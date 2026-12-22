@@ -16,7 +16,7 @@
  */
 
 /** Bump on any rate change. Rows record the version they were priced at. */
-export const PRICE_VERSION = "2026-11-11";
+export const PRICE_VERSION = "2026-12-22";
 
 /**
  * Recorded instead of a version when no rate is known for a model. Such rows
@@ -91,6 +91,17 @@ export const TOKEN_RATES: Readonly<Record<string, TokenRate>> = {
     output: 5.0,
     cachedRead: 0.1,
     cacheWrite: 1.25,
+    inputIncludesCached: false,
+  },
+
+  // Sonnet 5.6, on hold for AskFabric but priced for eval runs: $2.00 / $10.00
+  // per MTok, cache reads $0.10 (0.05x on this model), 5-minute cache writes
+  // 1.25x (platform.claude.com pricing, 22 Dec 2026; Foundry bills the same).
+  "foundry-claude:foundry:claude-sonnet-5-6@2": {
+    input: 2.0,
+    output: 10.0,
+    cachedRead: 0.1,
+    cacheWrite: 2.5,
     inputIncludesCached: false,
   },
 

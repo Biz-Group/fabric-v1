@@ -17,4 +17,13 @@ describe("answerFromBlocks (FR-5.1)", () => {
       [2, "System: Supabase", "Supabase. No pain points recorded."],
     ]);
   });
+
+  test("drops a marker the model typed itself, which has no source behind it", () => {
+    const { text, citations } = answerFromBlocks([
+      { type: "text", text: "Typed[[cite:1]] and[[cite:13]] " },
+      { type: "text", text: "cited", citations: [cite("fabric:entity/org", "Coverage", "2 of 5 processes")] },
+    ]);
+    expect(text).toBe("Typed and cited[[cite:1]]");
+    expect(citations).toHaveLength(1);
+  });
 });
